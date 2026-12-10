@@ -11,6 +11,7 @@ from app import diag
 from app.rules.validate_tree import parse_batch
 
 SPEC = Path(__file__).with_name("rule_language.txt").read_text(encoding="utf-8")
+GROQ_SPEC = Path(__file__).with_name("groq_rule_language.txt").read_text(encoding="utf-8")
 CACHE = {}
 
 
@@ -45,7 +46,7 @@ async def translate_batch(batch, primary):
     if primary not in {"gemini", "groq"}:
         raise CompilationFailed("NW_PRIMARY must be gemini or groq")
     fallback = "groq" if primary == "gemini" else "gemini"
-    prompt = (SPEC + '\nTranslate the supplied texts only. Output JSON {"rules":[{"id":...,'
+    instructions = ('\nTranslate the supplied texts only. Output JSON {"rules":[{"id":...,'
               '"when":...,"then":{"decision":...,"reason":...,"freeze":false},"stop":false}]}. '
               'Keep input IDs. Use unknown.<snake_name> for undefined facts. Rules:\n'
               + json.dumps(batch, ensure_ascii=False))
@@ -58,7 +59,8 @@ async def translate_batch(batch, primary):
             if role == "primary":
                 budget = min(3.6, budget)
             try:
-                raw = await asyncio.wait_for(generate(client, provider, prompt), budget)
+                spec = GROQ_SPEC if provider == "groq" else SPEC
+                raw = await asyncio.wait_for(generate(client, provider, spec + instructions), budget)
                 trees = parse_batch(json.loads(raw), [r["id"] for r in batch])
             except (TimeoutError, httpx.TimeoutException):
                 diag.record(component, "timeout")
