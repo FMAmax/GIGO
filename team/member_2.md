@@ -15,6 +15,23 @@ rules read. "Facts & features" (18) + "Rule engine" (14) = 32 of 100 marks are y
 Work on branch `m2-rules`. You can start before the repo exists: write the modules locally with the
 layout from CONTRACTS.md and push when Member 1 shares the repo (~18:45).
 
+## You also own deployment + online services
+Repo: `https://github.com/FMAmax/GIGO`. You control Render, the Gemini API key/quota, and the keep-alive
+monitor. Do this FIRST (≈15 min), then hand Codex the grunt work and get back to the rules:
+1. Open a Codex session on branch `deploy` and paste `team/codex_deploy_prompt.md`. It writes `render.yaml`,
+   `.python-version`, `scripts/smoke_live.py`, keep-alive scripts, `docs/DEPLOY.md`, opens PR `deploy → main`.
+   Ask Member 1 to merge it.
+2. Render (free web service, region Singapore, from `main`, start command with `--workers 1`). Set env vars
+   `GEMINI_API_KEY`, `GEMINI_MODEL` (and `GEMINI_MODEL_FALLBACK`) in the dashboard — never in git.
+   The skeleton's `/health` is already on `main`, so you can deploy right away and confirm the URL works.
+3. UptimeRobot (or cron-job.org) monitor on `https://<service>.onrender.com/health` every 5 min. Post the
+   live URL in the team chat (Member 3 tests against it).
+4. Gemini quota: enable billing on the key if at all possible, or prepare a second key/model as fallback.
+5. **Freeze (21:25–21:55):** after Member 1's final merge, wait until Render shows that commit live, run
+   `python scripts/smoke_live.py <url>`, tell Member 1 the deployed commit hash, then **turn OFF Auto-Deploy**
+   in Render. No deploys after 22:00. Keep the monitor running until 14 Dec 22:00, and keep an eye on Render
+   logs / Gemini quota during the 10–12 Dec evaluation window.
+
 ## Build order (do the deterministic parts first — they're testable without Gemini)
 1. `evaluate.py` (≈30 min) 2. `features.py` (≈60 min) 3. `compiler.py` + `validate_tree.py` (≈60 min)
 4. `explain.py` (5 min). Member 3 writes tests for all of these; ask them for cases.
@@ -167,3 +184,4 @@ Seq 6 TRANSFER at 23:20: SIM swap 23:05 → `f.mins_since_sim_swap` 15; failed l
 | 20:15 | Gemini compiler compiles Night 0 R-1/R-2 to exactly the RL §1.7 trees, < 4 s; merge #2 |
 | 20:45 | paraphrase corpus from Member 3 compiles identically; tune prompt |
 | 21:00 | final merge; after that only bug fixes Member 1 asks for |
+| 21:25–21:55 | deployment freeze (see "You also own deployment") |

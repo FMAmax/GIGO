@@ -9,12 +9,12 @@ events back in `seq` order, keep balances/holds/freezes, run the live English ru
 and return the one exact JSON answer within 8 s. Several nights run at once. Grading is field-by-field.
 
 ## Your first 15 minutes (unblocks everyone)
-1. Create the GitHub repo `night-watch` (new repo, created after the reveal — rulebook requires it).
+1. ✅ Done: repo `FMAmax/GIGO` (private), skeleton, branches, collaborators invited.
 2. Push a skeleton: `app/main.py` with `GET /health -> {"status":"ok"}` and a stub `POST /decide`,
    `requirements.txt`, empty package files from the layout in `CONTRACTS.md`, `CONTRACTS.md` itself,
    `.gitignore` (`.venv`, `.env`, `__pycache__`).
-3. Add Members 2 and 3 as collaborators. Start the Codex deploy session with `codex_deploy_prompt.md`
-   (fill in the repo URL). Create the branches `m1-core`, `m2-rules`, `m3-tests`, `deploy`.
+3. Deployment and all online services (Render, Gemini key, keep-alive monitor) belong to **Member 2**.
+   Your part: merge Member 2's `deploy → main` PR, keep `requirements.txt` in step with what the deploy needs.
 4. Post one message on the organizers' Facebook / email asking: *"When several rules match and none
    stops, how are decision and reason_codes combined?"* (our assumption is in CONTRACTS.md).
 
@@ -105,14 +105,14 @@ Gemini), libraries, credit to the HADF template's process docs, the combination 
 ## Checkpoints
 | Time | You |
 |---|---|
-| 18:45 | repo + skeleton + /health pushed; Codex deploy running; question posted to organizers |
+| 18:45 | repo + skeleton + /health pushed (done); question posted to organizers |
 | 19:30 | validation + sequencer done with a fake engine; merge #1 |
 | 20:15 | pipeline + ledger + verdicts done; merge #2 with Member 2; Night 0 runs end-to-end |
 | 20:45 | Night 0 replay from Member 3 passes 100 % |
 | 21:00 | merge #3: fixes from Member 3's failing scenarios |
-| 21:25 | merge #4 FINAL, Render deploy, live smoke passes, note commit hash |
+| 21:25 | merge #4 FINAL; Member 2 confirms Render deployed it + live smoke passes; note commit hash |
 | 21:30–21:50 | video (Member 3 records, you narrate), README final |
-| ≤21:55 | submit form: base URL, repo link, commit hash, video. Turn off Render auto-deploy. |
+| ≤21:55 | submit form: base URL, repo link, commit hash, video. Make the repo public / share with organizers. Confirm Member 2 turned off Render auto-deploy. |
 
 ## Done when
 Member 3's harness passes Night 0 and every scenario night against the **live URL**, and a 30-request rush on

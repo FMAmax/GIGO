@@ -5,7 +5,7 @@ Everyone codes against these. If you need to change one, tell Member 1 first —
 ## Repo layout (who owns what)
 
 ```
-night-watch/
+GIGO/
   app/
     main.py            M1  FastAPI app: GET /health, POST /decide
     validate.py        M1  request validation -> 400 errors
@@ -21,10 +21,10 @@ night-watch/
     features.py        M2  compute_fact(): built-in facts + f.* features
     explain.py         M2  build_explanation()
   tests/               M3  everything under tests/ and tests/nights/
-  scripts/             Codex (deploy) smoke_live.py etc.
-  render.yaml, .python-version     Codex (deploy)
+  scripts/             M2 via Codex (deploy) smoke_live.py etc.
+  render.yaml, .python-version     M2 via Codex (deploy)
   requirements.txt     M1  (others ask M1 to add a dependency)
-  README.md            M1  (Codex appends a "Deployment" section)
+  README.md            M1  (M2/Codex appends a "Deployment" section)
 ```
 
 Dependencies: `fastapi`, `uvicorn[standard]`, `google-genai`, `httpx`, `pytest`, `pytest-asyncio`.
@@ -111,6 +111,6 @@ Lives in `evaluate_ruleset()` only.
 
 ## Git
 
-- Branches: `m1-core`, `m2-rules`, `m3-tests`, `deploy`. Only touch files you own.
-- Member 1 merges into `main` at 19:30, 20:15, 21:00, 21:25. Render deploys from `main`.
+- Branches: `m1-core`, `m2-rules`, `m3-tests`, `deploy` (deploy = Member 2). Only touch files you own.
+- Member 1 merges into `main` at 19:30, 20:15, 21:00, 21:25. Render deploys from `main`; Member 2 owns the Render service, env vars and the freeze.
 - Commit often (the rulebook requires regular commits).

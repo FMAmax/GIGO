@@ -1,4 +1,4 @@
-# Night Watch — Byte City AI Hackathon (RUET CSE Fest 2K27), Mission 01
+# GIGO — Night Watch — Byte City AI Hackathon (RUET CSE Fest 2K27), Mission 01
 
 Real-time fraud rule engine API: `GET /health`, `POST /decide`.
 Python 3.12 · FastAPI · in-memory per-night state · rules compiled from English with Gemini.

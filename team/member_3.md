@@ -81,7 +81,7 @@ One session, one account with balance 10 000, then ~30 concurrent TRANSFERs of 1
 seqs fired at once (shuffled). Expect: exactly 10 APPROVE, 20 INSUFFICIENT_FUNDS, final balance 0, no
 negative balance, all answered < 8 s. Also run 5 different nights concurrently (Concurrency 12).
 
-## 6. Live checks (the deployed Render URL; Codex sets it up)
+## 6. Live checks (the deployed Render URL; Member 2 owns deployment)
 At 20:15, 21:00 and after the final deploy (~21:25): `python tests/replay.py --base-url https://<render-url>
 --fresh tests/nights/*.json` + `rush.py` against live. Report the pass rate to Member 1 in the team chat.
 Last check after 21:25: GET /health is 200 and the keep-alive monitor is green.

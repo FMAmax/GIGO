@@ -1,14 +1,14 @@
-# Codex prompt — Deployment (paste everything below the line into Codex)
+# Codex prompt — Deployment (owned by Member 2; paste everything below the line into Codex)
 
-Before pasting, replace `<REPO_URL>` with your GitHub repository URL. Run it in a clone of the repo,
+Repository: `https://github.com/FMAmax/GIGO` (already filled in below). Run it in a clone of the repo,
 on branch `deploy`. Don't put the Gemini key in the prompt. You'll type it into the Render dashboard yourself.
 
 ---
 
 You are the deployment engineer for our hackathon team. Work only on branch `deploy` of the repository
-<REPO_URL>. Teammates are writing the application code in parallel, so **do not create, edit, move or
+https://github.com/FMAmax/GIGO (team GIGO). Teammates are writing the application code in parallel, so **do not create, edit, move or
 delete anything under `app/` or `tests/`, and do not edit `requirements.txt`**. If you need something
-from those, write it down under "Requests for Member 1" in your final report.
+from those, write it down under "Requests for Member 1" (Member 1 owns app code and requirements.txt; you report to Member 2, who owns deployment) in your final report.
 
 ## Context
 - The app is a Python 3.12 FastAPI service. The entry point is `app/main.py` and the ASGI app object is
