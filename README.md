@@ -9,9 +9,9 @@ event, synchronously.
 
 | | |
 |---|---|
-| **Live base URL** | `https://<set at submission>` |
+| **Live base URL** | `https://gigo-night-watch.onrender.com` |
 | **Endpoints** | `GET /health` → `{"status":"ok"}` · `POST /decide` → one event in, one decision out |
-| **Deployed commit** | `<set at submission>` (also served live at `GET /version`) |
+| **Deployed commit** | the release commit given in our submission form; the live service reports its own commit at `GET /version` |
 | **Stack** | Python 3.13 · FastAPI · Uvicorn (1 worker) · Google Gemini API (`google-genai`) · Render |
 
 ---
