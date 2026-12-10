@@ -1,0 +1,529 @@
+{
+  "night": "validation",
+  "waves": [],
+  "deliveries": [
+    {
+      "event": {
+        "session_id": "M3-validation",
+        "seq": 1,
+        "type": "SESSION_START",
+        "ts": "2026-12-10T22:01:00+06:00",
+        "received_at": "2026-12-10T22:01:00+06:00",
+        "config": {
+          "night_start": "2026-12-10T22:00:00+06:00",
+          "night_end": "2026-12-11T04:00:00+06:00",
+          "hold_capacity_per_hour": 5,
+          "gap_timeout_ms": 1500,
+          "accounts": [
+            {
+              "account_id": "A-1",
+              "customer_id": "C-1",
+              "balance": 1000
+            }
+          ],
+          "rules": {
+            "version": "R-1",
+            "default": {
+              "decision": "APPROVE",
+              "reason": "NONE"
+            },
+            "rules": []
+          }
+        }
+      },
+      "wave": "seq",
+      "status": 200,
+      "body": {
+        "decision": "ACK",
+        "reason_codes": [
+          "NONE"
+        ],
+        "matched_rules": [],
+        "actions": []
+      },
+      "_why": "Open with the balances in config."
+    },
+    {
+      "event": {
+        "session_id": "M3-validation",
+        "seq": 2,
+        "type": "TRANSFER",
+        "ts": "2026-12-10T22:02:00+06:00",
+        "received_at": "2026-12-10T22:02:00+06:00",
+        "account_id": "A-1",
+        "customer": {
+          "id": "C-1",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 100,
+          "last_active_days": 1,
+          "avg_monthly_out": 1000,
+          "home_geo": "Dhaka"
+        },
+        "amount": 1,
+        "rail": "NPSB",
+        "device_id": "D-1",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "X-9",
+          "bank": "Example Bank",
+          "name": "Payee",
+          "first_seen": null
+        }
+      },
+      "wave": "seq",
+      "status": 400,
+      "body": {
+        "error": "MALFORMED_JSON"
+      },
+      "_why": "Body fails JSON parsing.",
+      "raw_body": "{"
+    },
+    {
+      "event": {
+        "session_id": "M3-validation",
+        "seq": 2,
+        "type": "TRANSFER",
+        "ts": "2026-12-10T22:02:00+06:00",
+        "received_at": "2026-12-10T22:02:00+06:00",
+        "account_id": "A-1",
+        "customer": {
+          "id": "C-1",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 100,
+          "last_active_days": 1,
+          "avg_monthly_out": 1000,
+          "home_geo": "Dhaka"
+        },
+        "amount": null,
+        "rail": "NPSB",
+        "device_id": "D-1",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "X-9",
+          "bank": "Example Bank",
+          "name": "Payee",
+          "first_seen": null
+        }
+      },
+      "wave": "seq",
+      "status": 400,
+      "body": {
+        "error": "MISSING_FIELD"
+      },
+      "_why": "A required amount cannot be null."
+    },
+    {
+      "event": {
+        "session_id": "M3-validation",
+        "seq": 2,
+        "type": "TRANSFER",
+        "ts": "2026-12-10T22:02:00+06:00",
+        "received_at": "2026-12-10T22:02:00+06:00",
+        "account_id": "A-1",
+        "customer": {
+          "id": "C-1",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 100,
+          "last_active_days": 1,
+          "avg_monthly_out": 1000,
+          "home_geo": "Dhaka"
+        },
+        "amount": 1,
+        "device_id": "D-1",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "X-9",
+          "bank": "Example Bank",
+          "name": "Payee",
+          "first_seen": null
+        }
+      },
+      "wave": "seq",
+      "status": 400,
+      "body": {
+        "error": "MISSING_FIELD"
+      },
+      "_why": "The rail key is required."
+    },
+    {
+      "event": {
+        "session_id": "M3-validation",
+        "seq": 2,
+        "type": "TRANSFER",
+        "ts": "2026-12-10T22:02:00+06:00",
+        "received_at": "2026-12-10T22:02:00+06:00",
+        "account_id": "A-1",
+        "customer": {
+          "id": "C-1",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 100,
+          "last_active_days": 1,
+          "avg_monthly_out": 1000,
+          "home_geo": "Dhaka"
+        },
+        "amount": 0,
+        "rail": "NPSB",
+        "device_id": "D-1",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "X-9",
+          "bank": "Example Bank",
+          "name": "Payee",
+          "first_seen": null
+        }
+      },
+      "wave": "seq",
+      "status": 400,
+      "body": {
+        "error": "INVALID_FIELD"
+      },
+      "_why": "The amount must be a positive JSON integer."
+    },
+    {
+      "event": {
+        "session_id": "M3-validation",
+        "seq": 2,
+        "type": "TRANSFER",
+        "ts": "2026-12-10T22:02:00+06:00",
+        "received_at": "2026-12-10T22:02:00+06:00",
+        "account_id": "A-1",
+        "customer": {
+          "id": "C-1",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 100,
+          "last_active_days": 1,
+          "avg_monthly_out": 1000,
+          "home_geo": "Dhaka"
+        },
+        "amount": "5",
+        "rail": "NPSB",
+        "device_id": "D-1",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "X-9",
+          "bank": "Example Bank",
+          "name": "Payee",
+          "first_seen": null
+        }
+      },
+      "wave": "seq",
+      "status": 400,
+      "body": {
+        "error": "INVALID_FIELD"
+      },
+      "_why": "The amount must be a positive JSON integer."
+    },
+    {
+      "event": {
+        "session_id": "M3-validation",
+        "seq": 2,
+        "type": "TRANSFER",
+        "ts": "2026-12-10T22:02:00+06:00",
+        "received_at": "2026-12-10T22:02:00+06:00",
+        "account_id": "A-1",
+        "customer": {
+          "id": "C-1",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 100,
+          "last_active_days": 1,
+          "avg_monthly_out": 1000,
+          "home_geo": "Dhaka"
+        },
+        "amount": true,
+        "rail": "NPSB",
+        "device_id": "D-1",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "X-9",
+          "bank": "Example Bank",
+          "name": "Payee",
+          "first_seen": null
+        }
+      },
+      "wave": "seq",
+      "status": 400,
+      "body": {
+        "error": "INVALID_FIELD"
+      },
+      "_why": "The amount must be a positive JSON integer."
+    },
+    {
+      "event": {
+        "session_id": "M3-validation",
+        "seq": 2,
+        "type": "TRANSFER",
+        "ts": "2026-12-10T22:02:00+06:00",
+        "received_at": "2026-12-10T22:02:00+06:00",
+        "account_id": "A-1",
+        "customer": {
+          "id": "C-1",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 100,
+          "last_active_days": 1,
+          "avg_monthly_out": 1000,
+          "home_geo": "Dhaka"
+        },
+        "amount": 1,
+        "rail": "BAD",
+        "device_id": "D-1",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "X-9",
+          "bank": "Example Bank",
+          "name": "Payee",
+          "first_seen": null
+        }
+      },
+      "wave": "seq",
+      "status": 400,
+      "body": {
+        "error": "INVALID_FIELD"
+      },
+      "_why": "Rail is an exact published enum."
+    },
+    {
+      "event": {
+        "session_id": "M3-validation",
+        "seq": 2,
+        "type": "TRANSFER",
+        "ts": "2026-12-10T22:02:00Z",
+        "received_at": "2026-12-10T22:02:00+06:00",
+        "account_id": "A-1",
+        "customer": {
+          "id": "C-1",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 100,
+          "last_active_days": 1,
+          "avg_monthly_out": 1000,
+          "home_geo": "Dhaka"
+        },
+        "amount": 1,
+        "rail": "NPSB",
+        "device_id": "D-1",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "X-9",
+          "bank": "Example Bank",
+          "name": "Payee",
+          "first_seen": null
+        }
+      },
+      "wave": "seq",
+      "status": 400,
+      "body": {
+        "error": "INVALID_FIELD"
+      },
+      "_why": "Timestamp requires the +06:00 form."
+    },
+    {
+      "event": {
+        "session_id": "M3-validation",
+        "seq": 2,
+        "type": "UNRECOGNIZED",
+        "ts": "2026-12-10T22:02:00+06:00",
+        "received_at": "2026-12-10T22:02:00+06:00",
+        "account_id": "A-1",
+        "customer": {
+          "id": "C-1",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 100,
+          "last_active_days": 1,
+          "avg_monthly_out": 1000,
+          "home_geo": "Dhaka"
+        },
+        "amount": 1,
+        "rail": "NPSB",
+        "device_id": "D-1",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "X-9",
+          "bank": "Example Bank",
+          "name": "Payee",
+          "first_seen": null
+        }
+      },
+      "wave": "seq",
+      "status": 400,
+      "body": {
+        "error": "UNKNOWN_TYPE"
+      },
+      "_why": "The event type is outside the published enum."
+    },
+    {
+      "event": {
+        "session_id": "M3-unknown-session",
+        "seq": 2,
+        "type": "TRANSFER",
+        "ts": "2026-12-10T22:02:00+06:00",
+        "received_at": "2026-12-10T22:02:00+06:00",
+        "account_id": "A-1",
+        "customer": {
+          "id": "C-1",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 100,
+          "last_active_days": 1,
+          "avg_monthly_out": 1000,
+          "home_geo": "Dhaka"
+        },
+        "amount": 1,
+        "rail": "NPSB",
+        "device_id": "D-1",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "X-9",
+          "bank": "Example Bank",
+          "name": "Payee",
+          "first_seen": null
+        }
+      },
+      "wave": "seq",
+      "status": 400,
+      "body": {
+        "error": "UNKNOWN_SESSION"
+      },
+      "_why": "This session has never started."
+    },
+    {
+      "event": {
+        "session_id": "M3-validation",
+        "seq": 2,
+        "type": "TRANSFER",
+        "ts": "2026-12-10T22:02:00+06:00",
+        "received_at": "2026-12-10T22:02:00+06:00",
+        "account_id": "A-99",
+        "customer": {
+          "id": "C-1",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 100,
+          "last_active_days": 1,
+          "avg_monthly_out": 1000,
+          "home_geo": "Dhaka"
+        },
+        "amount": 1,
+        "rail": "NPSB",
+        "device_id": "D-1",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "X-9",
+          "bank": "Example Bank",
+          "name": "Payee",
+          "first_seen": null
+        }
+      },
+      "wave": "seq",
+      "status": 400,
+      "body": {
+        "error": "UNKNOWN_ACCOUNT"
+      },
+      "_why": "The source does not exist."
+    },
+    {
+      "event": {
+        "session_id": "M3-validation",
+        "seq": 2,
+        "type": "TRANSFER",
+        "ts": "2026-12-10T22:02:00+06:00",
+        "received_at": "2026-12-10T22:02:00+06:00",
+        "account_id": "A-1",
+        "customer": {
+          "id": "C-1",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 100,
+          "last_active_days": 1,
+          "avg_monthly_out": 1000,
+          "home_geo": "Dhaka"
+        },
+        "amount": 1,
+        "rail": "INTERNAL",
+        "device_id": "D-1",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "A-99",
+          "bank": "Example Bank",
+          "name": "Payee",
+          "first_seen": null
+        }
+      },
+      "wave": "seq",
+      "status": 400,
+      "body": {
+        "error": "UNKNOWN_ACCOUNT"
+      },
+      "_why": "An INTERNAL destination must exist in the same session."
+    },
+    {
+      "event": {
+        "session_id": "M3-validation",
+        "seq": 2,
+        "type": "TRANSFER",
+        "ts": "2026-12-10T22:02:00+06:00",
+        "received_at": "2026-12-10T22:02:00+06:00",
+        "account_id": "A-1",
+        "customer": {
+          "id": "C-1",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 100,
+          "last_active_days": 1,
+          "avg_monthly_out": 1000,
+          "home_geo": "Dhaka"
+        },
+        "amount": 1000,
+        "rail": "NPSB",
+        "device_id": "D-1",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "X-9",
+          "bank": "Example Bank",
+          "name": "Payee",
+          "first_seen": null
+        }
+      },
+      "wave": "seq",
+      "status": 200,
+      "body": {
+        "decision": "APPROVE",
+        "reason_codes": [
+          "NONE"
+        ],
+        "matched_rules": [],
+        "actions": [],
+        "balance_after": 0,
+        "facts": {}
+      },
+      "_why": "Each invalid request left seq 2 available and the opening balance unchanged."
+    },
+    {
+      "event": {
+        "session_id": "M3-validation",
+        "seq": 3,
+        "type": "SESSION_END",
+        "ts": "2026-12-10T22:03:00+06:00",
+        "received_at": "2026-12-10T22:03:00+06:00"
+      },
+      "wave": "seq",
+      "status": 200,
+      "body": {
+        "decision": "ACK",
+        "reason_codes": [
+          "NONE"
+        ],
+        "matched_rules": [],
+        "actions": []
+      },
+      "_why": "End after the valid retry."
+    }
+  ]
+}

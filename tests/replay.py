@@ -142,6 +142,16 @@ async def replay_night(night, client, *, fresh=False, limit_s=LIMIT_S):
     suffix = f"-{uuid.uuid4().hex}" if fresh else ""
     deliveries = night["deliveries"]
     results, seen_blocks = [], set()
+    originals = {}
+
+    def record(delivery, result):
+        if not result.errors and result.status in (200, 422):
+            payload = json.dumps(delivery["event"], sort_keys=True)
+            original = originals.setdefault(payload, result)
+            if delivery["wave"] == "dup" and original is not result:
+                result.errors.extend(_diff(original.body, result.body, "cached response (idempotency)"))
+        results.append(result)
+
     for delivery in deliveries:
         kind = delivery["wave"]
         if kind == "ooo":
@@ -156,13 +166,15 @@ async def replay_night(night, client, *, fresh=False, limit_s=LIMIT_S):
             offsets = [item.get("delay_ms", default) for item, default in ordered]
             if any(b < a or b - a > 100 for a, b in zip(offsets, offsets[1:])):
                 raise ValueError(f"wave {block} arrival offsets must follow wave order and be at most 100 ms apart")
-            results.extend(await asyncio.gather(*(_send(client, item, delay, suffix, limit_s)
-                                                  for (item, _), delay in zip(ordered, offsets))))
+            wave_results = await asyncio.gather(*(_send(client, item, delay, suffix, limit_s)
+                                                  for (item, _), delay in zip(ordered, offsets)))
+            for (item, _), result in zip(ordered, wave_results):
+                record(item, result)
         elif kind in {"seq", "dup", "late"}:
             delay = delivery.get("delay_ms", 4000 if kind == "late" else 0)
             if kind == "late" and delay < 4000:
                 raise ValueError("a late delivery must wait at least 4000 ms")
-            results.append(await _send(client, delivery, delay, suffix, limit_s))
+            record(delivery, await _send(client, delivery, delay, suffix, limit_s))
         elif kind != "drop":
             raise ValueError(f"unsupported delivery wave {kind!r}")
     if not results:

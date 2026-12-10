@@ -82,6 +82,21 @@ async def test_wave_dispatches_in_metadata_order_and_keeps_duplicate_payloads():
 
 
 @pytest.mark.asyncio
+async def test_identical_duplicate_requires_original_response():
+    first = {"event": {"type": "TRANSFER", "session_id": "s", "seq": 2},
+             "status": 200, "body": TRANSFER, "wave": "seq"}
+    explanations = iter(["Original explanation", "A new explanation"])
+
+    def respond(request):
+        return httpx.Response(200, json={**TRANSFER, "explanation": next(explanations)})
+
+    async with httpx.AsyncClient(base_url="http://test", transport=httpx.MockTransport(respond)) as client:
+        original, duplicate = await replay_night({"deliveries": [first, {**first, "wave": "dup"}]}, client)
+    assert not original.errors
+    assert any(error.startswith("cached response (idempotency).explanation") for error in duplicate.errors)
+
+
+@pytest.mark.asyncio
 async def test_reports_timeout():
     async def respond(request):
         await asyncio.sleep(1)

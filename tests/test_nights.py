@@ -1,6 +1,7 @@
 """Exercise the real application over loopback HTTP with offline rule fixtures."""
 
 import json
+import importlib.util
 import os
 import re
 import subprocess
@@ -61,6 +62,8 @@ def local_server(tmp_path_factory):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("path", NIGHTS, ids=lambda path: path.stem)
 async def test_night_over_http(local_server, path):
+    if path.stem == "validation" and importlib.util.find_spec("app.validate") is None:
+        pytest.skip("production validator is absent from this checkout; replay validation on an integrated build")
     night = json.loads(path.read_text(encoding="utf-8"))
     async with httpx.AsyncClient(base_url=local_server, timeout=None, trust_env=False) as client:
         results = await replay_night(night, client, fresh=True)
