@@ -23,7 +23,7 @@ def cases():
     ]
 
 
-async def main():
+async def main(interval_seconds=0):
     load_dotenv()
     required = ("GEMINI_API_KEY", "GEMINI_MODEL", "GROQ_API_KEY")
     missing = [name for name in required if not os.getenv(name)]
@@ -35,6 +35,8 @@ async def main():
                     "stop": stop}
         order = ("gemini", "groq") if index % 2 == 0 else ("groq", "gemini")
         for primary in order:
+            if rows and interval_seconds:
+                await asyncio.sleep(interval_seconds)
             start = time.monotonic()
             try:
                 trees, used = await asyncio.wait_for(
@@ -54,4 +56,11 @@ async def main():
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--interval", type=float, default=0, help="Seconds between cases and provider orders")
+    args = parser.parse_args()
+    if args.interval < 0:
+        parser.error("--interval must be nonnegative")
+    asyncio.run(main(args.interval))
