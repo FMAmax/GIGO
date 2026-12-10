@@ -22,3 +22,15 @@ def test_missing_leaves_are_false_before_negation(evaluator, op, value):
 
         assert evaluator.eval_condition(condition, get_fact) is False
         assert evaluator.eval_condition({"not": condition}, get_fact) is True
+
+
+@pytest.mark.parametrize("fact", ["unknown.risk_score", "f.out_count_45m"])
+def test_undefined_fact_is_missing(evaluator, fact):
+    from app.features import compute_fact
+
+    def get_fact(name):
+        return compute_fact(name, {}, None)
+
+    assert get_fact(fact) is evaluator.MISSING
+    assert evaluator.eval_condition({"fact": fact, "op": "gte", "value": 0}, get_fact) is False
+    assert evaluator.eval_condition({"fact": fact, "op": "is_missing", "value": None}, get_fact) is True
