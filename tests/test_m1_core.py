@@ -207,3 +207,16 @@ def test_reason_codes_only_from_winning_decision():
     assert res["decision"] == "DECLINE"
     assert res["reason_codes"] == ["MULE_ACTIVITY", "CARD_TESTING"]
     assert res["matched_rules"] == ["R1", "R2", "R3", "R4"]
+
+
+def test_fact_name_repair_wrong_namespace():
+    from app.factnames import _fix
+    assert _fix("event.counterparty.is_new") == "counterparty.is_new"
+    assert _fix("event.counterparty.confirmed_fraud") == "counterparty.confirmed_fraud"
+    assert _fix("event.confirmed_fraud") == "counterparty.confirmed_fraud"
+    assert _fix("unknown.counterparty.is_new") == "counterparty.is_new"
+    assert _fix("event.f.last_memo") == "f.last_memo"
+    assert _fix("event.counterparty.first_seen") == "event.counterparty.first_seen"   # real event field kept
+    assert _fix("event.memo") == "event.memo"
+    assert _fix("unknown.risk_score") == "unknown.risk_score"                         # genuine unknown kept
+    assert _fix("event.amount") == "event.amount"
