@@ -12,7 +12,8 @@ event, synchronously.
 | **Live base URL** | `https://gigo-night-watch.onrender.com` |
 | **Endpoints** | `GET /health` → `{"status":"ok"}` · `POST /decide` → one event in, one decision out |
 | **Deployed commit** | the release commit given in our submission form; the live service reports its own commit at `GET /version` |
-| **Stack** | Python 3.13 · FastAPI · Uvicorn (1 worker) · Google Gemini API (`google-genai`) · Render |
+| **Stack** | Python 3.13 · FastAPI · Uvicorn (1 worker) · LLM rule compiler: **Groq** (`openai/gpt-oss-20b`, primary) → **Google Gemini** (`gemini-3.5-flash-lite`, fallback) over HTTPS · Render |
+| **Release** | `3eb957e60960b84fbd39ebdaeb59dc4ff6a20c73` — independently accepted on the live URL (see *Verification*) |
 
 ---
 
@@ -32,9 +33,9 @@ Environment variables (see `.env.example`; never committed):
 
 | Variable | Purpose |
 |---|---|
-| `GEMINI_API_KEY` | Gemini API key used to compile rule texts |
-| `GEMINI_MODEL` | Gemini model id (primary) |
-| `GEMINI_MODEL_FALLBACK` | optional second model, used when the primary fails |
+| `NW_PRIMARY` | which provider compiles first: `groq` (production) or `gemini`; the other is the fallback |
+| `GROQ_API_KEY`, `GROQ_MODEL` | Groq key and model (`openai/gpt-oss-20b`) |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Gemini key and model (`gemini-3.5-flash-lite`) |
 | `NW_COMPILER=fixture` | tests only: compile from `tests/rules_fixture.json` with no network |
 
 The environment is defined by files, not by commands people remember: `.python-version` pins the interpreter,
@@ -59,7 +60,7 @@ pipeline.py ─── money in → frozen? → funds? → RULE ENGINE → hold c
    │                                          ▲
    │                    features.py (facts)  ─┤  rules/evaluate.py (conditions)
    │                                          │
-   │                         rules/compiler.py (English → exact rule, Gemini, validated, cached)
+   │                         rules/compiler.py (English → exact rule: Groq → Gemini, validated, cached, repaired)
    ▼
 JSON response (decision, reason_codes, matched_rules, actions, balance_after, facts, explanation)
 ```
@@ -85,13 +86,18 @@ JSON response (decision, reason_codes, matched_rules, actions, balance_after, fa
   fraudster for the rest of the night.
 
 ### 3. Rules in spoken English (`app/rules/`)
-- Each rule's text is compiled by Gemini into the exact condition tree of the Rule Language
-  (`all` / `any` / `not` / leaf `{fact, op, value}`), using the official keyword table and the desk's
-  published speaking conventions as the prompt. `id`, `priority`, `enabled`, `default` come from the JSON,
-  never from the model.
-- The model's output is **validated** (known operators, value types, outcome enums) and cached by rule text.
-  JSON mode is used without a response schema; a compile that fails, times out or returns an invalid tree is
-  retried once, then answered with `422 COMPILATION_FAILED` (the night keeps its previous rules).
+- Each rule's text is compiled by an LLM into the exact condition tree of the Rule Language
+  (`all` / `any` / `not` / leaf `{fact, op, value}`). **Groq** (`openai/gpt-oss-20b`) is primary; **Gemini**
+  (`gemini-3.5-flash-lite`) is the fallback when Groq errors, rate-limits (429) or times out — all within one
+  6.5 s budget. The prompt carries the official keyword table, the desk's speaking conventions and the Night 0
+  worked example. `id`, `priority`, `enabled`, `default` come from the JSON, never from the model.
+- The model's output is **validated** (known operators, value types, outcome enums, rule ids), cached by rule
+  text, and compiled eagerly the moment a ruleset arrives. JSON mode, no response schema. If both providers fail
+  the event gets `422 COMPILATION_FAILED` and the night keeps its previous rules (or the default).
+- **Post-compile repair** (`app/factnames.py`): LLMs sometimes return a tree that is valid but names a fact
+  slightly wrong (a missing `f.` prefix, or a built-in written as `event.counterparty.is_new`). Such names are
+  mapped to the single matching keyword of the table; real event fields and genuinely undefined concepts are
+  left alone. Every repair is counted at `/version`, together with the facts each compiled rule reads.
 - Evaluation follows the Rule Language exactly: strict types (booleans are not numbers), any leaf on a missing
   fact is false (including `neq` / `not_in`), `contains_any` is NFC-normalised and case-insensitive, rules run
   by `(priority, id)` and a matching stop rule ends evaluation.
@@ -110,10 +116,30 @@ which is ignored when comparing payloads.
 
 ### Reliability
 - One worker, all state in memory; `/health` answers instantly.
-- Degradation is loud: every LLM retry, fallback, timeout or error is logged at WARNING and counted at
-  `GET /version`, which also reports the deployed commit and which modules are live.
+- Degradation is loud: every provider error, fallback, timeout or repair is logged at WARNING and counted at
+  `GET /version`, which also reports the deployed commit, the primary provider and which modules are live.
 - `scripts/doctor.py --url <live>` checks the deployed service (health, commit, env vars, degradation);
   `scripts/smoke_live.py <live>` replays a night against it. Both are run after every merge.
+
+---
+
+## Verification
+
+- **47 automated tests** (`pytest`, fixture mode — no network): unit tests plus 16 hand-built scenario nights
+  replayed over HTTP, covering validation, ledger, holds and verdicts, freeze, hold capacity, out-of-order waves,
+  lost and late events, duplicates, isolation, operators, feature windows, multi-rule matching and the
+  30-request concurrency rush. Expected answers were derived from the specification, not from our code.
+- **Release acceptance on the live URL** for `3eb957e` (Member 3, independent): **16/16 nights, 115/115
+  deliveries**, rush 32/32 (10 approved, 20 insufficient funds, final balance 0), five overlapping nights,
+  slowest response 1.6 s against the 8 s limit; `/version` checked before and after to pin the deployment.
+- Not verified: behaviour on the organizers' hidden nights beyond these cases; the full two-provider
+  exact-tree corpus with real keys was only partially run.
+
+```powershell
+pytest                                                    # all tests, fixture mode
+python tests/replay.py --base-url <url> --fresh tests/nights/*.json
+python scripts/smoke_live.py <url>                        # Night 0 against any URL
+```
 
 ---
 
@@ -126,10 +152,11 @@ app/sequencer.py      per-night ordering, gaps, duplicates, idempotency
 app/session.py        per-night state: balances, holds, freezes, history
 app/pipeline.py       decision pipeline, ledger, analyst verdicts
 app/features.py       built-in facts and f.* features
-app/rules/            compiler (Gemini), tree validation, evaluator
+app/rules/            compiler (Groq → Gemini), keyword table, tree validation, evaluator
+app/factnames.py      post-compile fact-name repair
 app/explain.py        human-readable explanation
 app/diag.py           degradation counters for /version
-scripts/              doctor.py, smoke_live.py
+scripts/              doctor.py (env + providers + live checks), smoke_live.py, compare_providers.py
 tests/                unit, end-to-end and scenario nights (tests/nights/)
 docs/DEPLOY.md        deployment runbook (Render)
 render.yaml           Render Blueprint
@@ -140,7 +167,8 @@ problem_set/          official problem statement, rule language, Night 0, rulebo
 
 ## Deployment
 
-Render web service from `main` (Blueprint in `render.yaml`), Singapore region, start command
+Render web service from `main` (Blueprint in `render.yaml`; auto-deploy switched **off** at the release freeze so
+the accepted commit stays live), Singapore region, start command
 `uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1` (one worker because state is in memory).
 An external monitor pings `/health` every 5 minutes so the instance never sleeps. Full runbook, including the
 freeze checklist: [`docs/DEPLOY.md`](docs/DEPLOY.md).
@@ -152,7 +180,7 @@ freeze checklist: [`docs/DEPLOY.md`](docs/DEPLOY.md).
 | Member | GitHub | Role |
 |---|---|---|
 | 1 | [@FMAmax](https://github.com/FMAmax) | Lead & integration: API, sequencer, ledger & pipeline, features |
-| 2 | [@abidhasan9538](https://github.com/abidhasan9538) | Rule compiler & evaluator (Gemini), request validation, deployment |
+| 2 | [@abidhasan9538](https://github.com/abidhasan9538) | Rule compiler (Groq → Gemini) & evaluator, request validation, deployment |
 | 3 | [@ZenoxXYZ](https://github.com/ZenoxXYZ) | Testing: replay harness, scenario nights, load tests, live verification |
 
 ## AI tools used (disclosed per the rulebook)
@@ -160,7 +188,8 @@ freeze checklist: [`docs/DEPLOY.md`](docs/DEPLOY.md).
 - **Claude Code** (Anthropic): planning, task briefs, and code generation/review, with every change read and
   tested by the team.
 - **OpenAI Codex**: deployment configuration and scripts.
-- **Google Gemini API**: at runtime, compiles the risk desk's English rule texts into exact rules.
+- **Groq API** (`openai/gpt-oss-20b`) and **Google Gemini API** (`gemini-3.5-flash-lite`): at runtime,
+  compile the risk desk's English rule texts into exact rules (Groq primary, Gemini fallback).
 
 Every member can explain the code in this repository.
 
@@ -168,6 +197,7 @@ Every member can explain the code in this repository.
 
 - Libraries: [FastAPI](https://fastapi.tiangolo.com/), [Uvicorn](https://www.uvicorn.org/),
   [google-genai](https://github.com/googleapis/python-genai), [HTTPX](https://www.python-httpx.org/),
+  [Groq](https://groq.com/) and [Gemini](https://ai.google.dev/) APIs,
   [pytest](https://pytest.org/), [pytest-asyncio](https://github.com/pytest-dev/pytest-asyncio),
   [uv](https://github.com/astral-sh/uv).
 - Process: the team workflow (problem → plan → execute → review, three-member roles) follows the
