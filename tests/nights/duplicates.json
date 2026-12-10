@@ -1,0 +1,306 @@
+{
+  "night": "duplicates",
+  "waves": [],
+  "deliveries": [
+    {
+      "event": {
+        "session_id": "M3-duplicates",
+        "seq": 1,
+        "type": "SESSION_START",
+        "ts": "2026-12-10T22:01:00+06:00",
+        "received_at": "2026-12-10T22:01:00+06:00",
+        "config": {
+          "night_start": "2026-12-10T22:00:00+06:00",
+          "night_end": "2026-12-11T04:00:00+06:00",
+          "hold_capacity_per_hour": 5,
+          "gap_timeout_ms": 1500,
+          "accounts": [
+            {
+              "account_id": "A-1",
+              "customer_id": "C-1",
+              "balance": 6000
+            }
+          ],
+          "rules": {
+            "version": "R-1",
+            "default": {
+              "decision": "APPROVE",
+              "reason": "NONE"
+            },
+            "rules": []
+          }
+        }
+      },
+      "wave": "seq",
+      "status": 200,
+      "body": {
+        "decision": "ACK",
+        "reason_codes": [
+          "NONE"
+        ],
+        "matched_rules": [],
+        "actions": []
+      },
+      "_why": "Open with the balances in config."
+    },
+    {
+      "event": {
+        "session_id": "M3-duplicates",
+        "seq": 1,
+        "type": "SESSION_START",
+        "ts": "2026-12-10T22:01:00+06:00",
+        "received_at": "2026-12-10T22:01:00+06:00",
+        "config": {
+          "night_start": "2026-12-10T22:00:00+06:00",
+          "night_end": "2026-12-11T04:00:00+06:00",
+          "hold_capacity_per_hour": 5,
+          "gap_timeout_ms": 1500,
+          "accounts": [
+            {
+              "account_id": "A-1",
+              "customer_id": "C-1",
+              "balance": 6000
+            }
+          ],
+          "rules": {
+            "version": "R-1",
+            "default": {
+              "decision": "APPROVE",
+              "reason": "NONE"
+            },
+            "rules": []
+          }
+        }
+      },
+      "wave": "dup",
+      "status": 200,
+      "body": {
+        "decision": "ACK",
+        "reason_codes": [
+          "NONE"
+        ],
+        "matched_rules": [],
+        "actions": []
+      },
+      "_why": "Identical SESSION_START is cached."
+    },
+    {
+      "event": {
+        "session_id": "M3-duplicates",
+        "seq": 2,
+        "type": "TRANSFER",
+        "ts": "2026-12-10T22:02:00+06:00",
+        "received_at": "2026-12-10T22:02:00+06:00",
+        "account_id": "A-1",
+        "customer": {
+          "id": "C-1",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 100,
+          "last_active_days": 1,
+          "avg_monthly_out": 1000,
+          "home_geo": "Dhaka"
+        },
+        "amount": 1000,
+        "rail": "NPSB",
+        "device_id": "D-1",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "X-9",
+          "bank": "Example Bank",
+          "name": "Payee",
+          "first_seen": null
+        }
+      },
+      "wave": "seq",
+      "status": 200,
+      "body": {
+        "decision": "APPROVE",
+        "reason_codes": [
+          "NONE"
+        ],
+        "matched_rules": [],
+        "actions": [],
+        "balance_after": 5000,
+        "facts": {}
+      },
+      "_why": "Old default approves the debit."
+    },
+    {
+      "event": {
+        "session_id": "M3-duplicates",
+        "seq": 3,
+        "type": "RULES_UPDATE",
+        "ts": "2026-12-10T22:03:00+06:00",
+        "received_at": "2026-12-10T22:03:00+06:00",
+        "rules": {
+          "version": "R-2",
+          "default": {
+            "decision": "APPROVE",
+            "reason": "NONE"
+          },
+          "rules": [
+            {
+              "id": "R-H",
+              "priority": 1,
+              "enabled": true,
+              "text": "If the amount is 1000 Taka or more, hold it for the analysts as a social engineering scam, and keep checking the rest."
+            }
+          ]
+        }
+      },
+      "wave": "seq",
+      "status": 200,
+      "body": {
+        "decision": "ACK",
+        "reason_codes": [
+          "NONE"
+        ],
+        "matched_rules": [],
+        "actions": []
+      },
+      "_why": "Replace the rules so subsequent debits of 1000 will be held."
+    },
+    {
+      "event": {
+        "session_id": "M3-duplicates",
+        "seq": 2,
+        "type": "TRANSFER",
+        "ts": "2026-12-10T22:02:00+06:00",
+        "received_at": "2026-12-10T22:02:00+06:00",
+        "account_id": "A-1",
+        "customer": {
+          "id": "C-1",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 100,
+          "last_active_days": 1,
+          "avg_monthly_out": 1000,
+          "home_geo": "Dhaka"
+        },
+        "amount": 1000,
+        "rail": "NPSB",
+        "device_id": "D-1",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "X-9",
+          "bank": "Example Bank",
+          "name": "Payee",
+          "first_seen": null
+        }
+      },
+      "wave": "dup",
+      "status": 200,
+      "body": {
+        "decision": "APPROVE",
+        "reason_codes": [
+          "NONE"
+        ],
+        "matched_rules": [],
+        "actions": [],
+        "balance_after": 5000,
+        "facts": {}
+      },
+      "_why": "Replay the original payload and require its original APPROVE response."
+    },
+    {
+      "event": {
+        "session_id": "M3-duplicates",
+        "seq": 2,
+        "type": "TRANSFER",
+        "ts": "2026-12-10T22:02:00+06:00",
+        "received_at": "2026-12-10T22:02:00+06:00",
+        "account_id": "A-1",
+        "customer": {
+          "id": "C-1",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 100,
+          "last_active_days": 1,
+          "avg_monthly_out": 1000,
+          "home_geo": "Dhaka"
+        },
+        "amount": 1001,
+        "rail": "NPSB",
+        "device_id": "D-1",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "X-9",
+          "bank": "Example Bank",
+          "name": "Payee",
+          "first_seen": null
+        }
+      },
+      "wave": "dup",
+      "status": 409,
+      "body": {
+        "error": "PAYLOAD_MISMATCH"
+      },
+      "_why": "A changed payload cannot reuse sequence 2."
+    },
+    {
+      "event": {
+        "session_id": "M3-duplicates",
+        "seq": 4,
+        "type": "TRANSFER",
+        "ts": "2026-12-10T22:07:00+06:00",
+        "received_at": "2026-12-10T22:07:00+06:00",
+        "account_id": "A-1",
+        "customer": {
+          "id": "C-1",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 100,
+          "last_active_days": 1,
+          "avg_monthly_out": 1000,
+          "home_geo": "Dhaka"
+        },
+        "amount": 1000,
+        "rail": "NPSB",
+        "device_id": "D-1",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "X-9",
+          "bank": "Example Bank",
+          "name": "Payee",
+          "first_seen": null
+        }
+      },
+      "wave": "seq",
+      "status": 200,
+      "body": {
+        "decision": "HOLD",
+        "reason_codes": [
+          "SOCIAL_ENGINEERING_SCAM"
+        ],
+        "matched_rules": [
+          "R-H"
+        ],
+        "actions": [],
+        "balance_after": 4000,
+        "facts": {}
+      },
+      "_why": "The duplicate requests did not debit again and the new rules govern seq 4."
+    },
+    {
+      "event": {
+        "session_id": "M3-duplicates",
+        "seq": 5,
+        "type": "SESSION_END",
+        "ts": "2026-12-10T22:08:00+06:00",
+        "received_at": "2026-12-10T22:08:00+06:00"
+      },
+      "wave": "seq",
+      "status": 200,
+      "body": {
+        "decision": "ACK",
+        "reason_codes": [
+          "NONE"
+        ],
+        "matched_rules": [],
+        "actions": []
+      },
+      "_why": "End."
+    }
+  ]
+}

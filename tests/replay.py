@@ -116,6 +116,9 @@ async def _send(client, delivery, delay_ms, suffix, limit_s):
             errors = compare(delivery, status, body)
     if elapsed >= limit_s:
         errors.append(f"latency: expected under {limit_s:g} s, got {elapsed:.3f} s")
+    minimum_ms = delivery.get("min_latency_ms", 0)
+    if elapsed * 1000 < minimum_ms:
+        errors.append(f"latency (ordering): expected at least {minimum_ms} ms, got {elapsed * 1000:.1f} ms")
     return Result(event.get("session_id"), event.get("seq"), event.get("type", "RAW"),
                   status, body, elapsed, errors)
 
