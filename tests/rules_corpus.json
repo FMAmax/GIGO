@@ -1,0 +1,436 @@
+[
+  {
+    "id": "history",
+    "texts": [
+      "If this customer failed to log in 2 or more times in the 45 minutes before this event, hold it as account takeover and keep checking the rest.",
+      "Hold it as account takeover and keep checking the rest if the customer had at least 2 failed logins in the 45 minutes before this event."
+    ],
+    "expected": {
+      "when": {
+        "fact": "f.failed_logins_45m",
+        "op": "gte",
+        "value": 2
+      },
+      "then": {
+        "decision": "HOLD",
+        "reason": "ACCOUNT_TAKEOVER",
+        "freeze": false
+      },
+      "stop": false
+    }
+  },
+  {
+    "id": "confirmed",
+    "texts": [
+      "If analysts have confirmed this payee is a fraudster, decline it as mule activity and don't check any further rules.",
+      "Decline it as mule activity and do not check any further rules if the payee is a fraudster confirmed by analysts."
+    ],
+    "expected": {
+      "when": {
+        "fact": "counterparty.confirmed_fraud",
+        "op": "eq",
+        "value": true
+      },
+      "then": {
+        "decision": "DECLINE",
+        "reason": "MULE_ACTIVITY",
+        "freeze": false
+      },
+      "stop": true
+    }
+  },
+  {
+    "id": "missing",
+    "texts": [
+      "If the memo is missing or null, hold it as social engineering scam and don't check any further rules.",
+      "Hold it as social engineering scam, and do not check any further rules, if the memo is missing or null."
+    ],
+    "expected": {
+      "when": {
+        "fact": "event.memo",
+        "op": "is_missing",
+        "value": null
+      },
+      "then": {
+        "decision": "HOLD",
+        "reason": "SOCIAL_ENGINEERING_SCAM",
+        "freeze": false
+      },
+      "stop": true
+    }
+  },
+  {
+    "id": "neq",
+    "texts": [
+      "If the latest outgoing transfer memo is something other than \"cash\", hold it as social engineering scam and keep checking the rest.",
+      "Hold it as social engineering scam and keep checking the rest if the memo of this account's latest earlier transfer is not equal to \"cash\"."
+    ],
+    "expected": {
+      "when": {
+        "fact": "f.last_memo",
+        "op": "neq",
+        "value": "cash"
+      },
+      "then": {
+        "decision": "HOLD",
+        "reason": "SOCIAL_ENGINEERING_SCAM",
+        "freeze": false
+      },
+      "stop": false
+    }
+  },
+  {
+    "id": "not",
+    "texts": [
+      "If it is not the case that the memo is none of these: \"cash\", hold it as social engineering scam and do not check any further rules.",
+      "Hold it as social engineering scam and do not check any further rules if it is not the case that the memo is none of these values: \"cash\"."
+    ],
+    "expected": {
+      "when": {
+        "not": {
+          "fact": "event.memo",
+          "op": "not_in",
+          "value": [
+            "cash"
+          ]
+        }
+      },
+      "then": {
+        "decision": "HOLD",
+        "reason": "SOCIAL_ENGINEERING_SCAM",
+        "freeze": false
+      },
+      "stop": true
+    }
+  },
+  {
+    "id": "bool-number",
+    "texts": [
+      "If whether this is a new payee equals the number 1, decline it as card testing and don't check any further rules.",
+      "Decline it as card testing and do not check any further rules when whether the payee is new equals the number 1."
+    ],
+    "expected": {
+      "when": {
+        "fact": "counterparty.is_new",
+        "op": "eq",
+        "value": 1
+      },
+      "then": {
+        "decision": "DECLINE",
+        "reason": "CARD_TESTING",
+        "freeze": false
+      },
+      "stop": true
+    }
+  },
+  {
+    "id": "memo",
+    "texts": [
+      "If the memo contains any of these, ignoring case: \"ÉLAN\", \"টাকা\", hold it as social engineering scam and do not check any further rules.",
+      "Hold it as social engineering scam and do not check any further rules if the memo, ignoring case, contains any of these: \"ÉLAN\", \"টাকা\"."
+    ],
+    "expected": {
+      "when": {
+        "fact": "event.memo",
+        "op": "contains_any",
+        "value": [
+          "ÉLAN",
+          "টাকা"
+        ]
+      },
+      "then": {
+        "decision": "HOLD",
+        "reason": "SOCIAL_ENGINEERING_SCAM",
+        "freeze": false
+      },
+      "stop": true
+    }
+  },
+  {
+    "id": "empty-in",
+    "texts": [
+      "If the transfer rail is one of an empty list of values, which is never true, decline it as mule activity and don't check any further rules.",
+      "Decline it as mule activity and do not check any further rules when the transfer rail is one of an empty list of values, which is never true."
+    ],
+    "expected": {
+      "when": {
+        "fact": "event.rail",
+        "op": "in",
+        "value": []
+      },
+      "then": {
+        "decision": "DECLINE",
+        "reason": "MULE_ACTIVITY",
+        "freeze": false
+      },
+      "stop": true
+    }
+  },
+  {
+    "id": "empty-not-in",
+    "texts": [
+      "If the transfer rail is none of an empty list of values, hold it as social engineering scam and don't check any further rules.",
+      "Hold it as social engineering scam and do not check any further rules if the transfer rail is none of an empty list of values."
+    ],
+    "expected": {
+      "when": {
+        "fact": "event.rail",
+        "op": "not_in",
+        "value": []
+      },
+      "then": {
+        "decision": "HOLD",
+        "reason": "SOCIAL_ENGINEERING_SCAM",
+        "freeze": false
+      },
+      "stop": true
+    }
+  },
+  {
+    "id": "default",
+    "texts": [
+      "If the amount is at least 100 Taka, approve it with no fraud reason and keep checking the rest.",
+      "Approve it with no fraud reason and keep checking the rest when the amount is 100 Taka or more."
+    ],
+    "expected": {
+      "when": {
+        "fact": "event.amount",
+        "op": "gte",
+        "value": 100
+      },
+      "then": {
+        "decision": "APPROVE",
+        "reason": "NONE",
+        "freeze": false
+      },
+      "stop": false
+    }
+  },
+  {
+    "id": "hold",
+    "texts": [
+      "If the amount is at least 200 Taka, hold it as card testing and keep checking the rest.",
+      "Hold it as card testing and keep checking the rest for an amount of 200 Taka or more."
+    ],
+    "expected": {
+      "when": {
+        "fact": "event.amount",
+        "op": "gte",
+        "value": 200
+      },
+      "then": {
+        "decision": "HOLD",
+        "reason": "CARD_TESTING",
+        "freeze": false
+      },
+      "stop": false
+    }
+  },
+  {
+    "id": "stop",
+    "texts": [
+      "If the amount is at least 300 Taka, decline it as mule activity and don't check any further rules.",
+      "Decline it as mule activity and do not check any further rules if the amount is 300 Taka or more."
+    ],
+    "expected": {
+      "when": {
+        "fact": "event.amount",
+        "op": "gte",
+        "value": 300
+      },
+      "then": {
+        "decision": "DECLINE",
+        "reason": "MULE_ACTIVITY",
+        "freeze": false
+      },
+      "stop": true
+    }
+  },
+  {
+    "id": "not-new",
+    "texts": [
+      "If this is not a new payee, approve it with no fraud reason and keep checking the rest.",
+      "Approve it with no fraud reason, and keep checking the rest, when the payee is not new."
+    ],
+    "expected": {
+      "when": {
+        "fact": "counterparty.is_new",
+        "op": "eq",
+        "value": false
+      },
+      "then": {
+        "decision": "APPROVE",
+        "reason": "NONE",
+        "freeze": false
+      },
+      "stop": false
+    }
+  },
+  {
+    "id": "rtgs",
+    "texts": [
+      "If it was sent by RTGS, approve it with no fraud reason and keep checking the rest.",
+      "Approve it with no fraud reason and keep checking the rest when the payment was sent by RTGS."
+    ],
+    "expected": {
+      "when": {
+        "fact": "event.rail",
+        "op": "eq",
+        "value": "RTGS"
+      },
+      "then": {
+        "decision": "APPROVE",
+        "reason": "NONE",
+        "freeze": false
+      },
+      "stop": false
+    }
+  },
+  {
+    "id": "elderly",
+    "texts": [
+      "If this is an elderly customer, approve it with no fraud reason and keep checking the rest.",
+      "Approve it with no fraud reason and keep checking the rest for elderly customers."
+    ],
+    "expected": {
+      "when": {
+        "fact": "event.customer.segment",
+        "op": "eq",
+        "value": "ELDERLY"
+      },
+      "then": {
+        "decision": "APPROVE",
+        "reason": "NONE",
+        "freeze": false
+      },
+      "stop": false
+    }
+  },
+  {
+    "id": "string-amount",
+    "texts": [
+      "If the amount equals the string \"7000\", approve it with no fraud reason and keep checking the rest.",
+      "Approve it with no fraud reason and keep checking the rest if the amount is equal to the string \"7000\"."
+    ],
+    "expected": {
+      "when": {
+        "fact": "event.amount",
+        "op": "eq",
+        "value": "7000"
+      },
+      "then": {
+        "decision": "APPROVE",
+        "reason": "NONE",
+        "freeze": false
+      },
+      "stop": false
+    }
+  },
+  {
+    "id": "unknown-risk",
+    "texts": [
+      "If the risk score is 80 or more, approve it with no fraud reason and keep checking the rest.",
+      "Approve it with no fraud reason, and keep checking the rest, if the risk score is at least 80."
+    ],
+    "expected": {
+      "when": {
+        "fact": "unknown.risk_score",
+        "op": "gte",
+        "value": 80
+      },
+      "then": {
+        "decision": "APPROVE",
+        "reason": "NONE",
+        "freeze": false
+      },
+      "stop": false
+    }
+  },
+  {
+    "id": "nesting",
+    "texts": [
+      "If the amount is at least 500 Taka and either it was sent by RTGS or the memo is missing or null, approve it with no fraud reason and keep checking the rest.",
+      "Approve it with no fraud reason and keep checking the rest when both the amount is 500 Taka or more and any of these are true: it was sent by RTGS, the memo is missing or null."
+    ],
+    "expected": {
+      "when": {
+        "all": [
+          {
+            "fact": "event.amount",
+            "op": "gte",
+            "value": 500
+          },
+          {
+            "any": [
+              {
+                "fact": "event.rail",
+                "op": "eq",
+                "value": "RTGS"
+              },
+              {
+                "fact": "event.memo",
+                "op": "is_missing",
+                "value": null
+              }
+            ]
+          }
+        ]
+      },
+      "then": {
+        "decision": "APPROVE",
+        "reason": "NONE",
+        "freeze": false
+      },
+      "stop": false
+    }
+  },
+  {
+    "id": "empty-all",
+    "texts": [
+      "If all of an empty list of conditions are met, which is always true, approve it with no fraud reason and keep checking the rest.",
+      "Approve it with no fraud reason and keep checking the rest when every condition in an empty list is met, which is always true."
+    ],
+    "expected": {
+      "when": {
+        "all": []
+      },
+      "then": {
+        "decision": "APPROVE",
+        "reason": "NONE",
+        "freeze": false
+      },
+      "stop": false
+    }
+  },
+  {
+    "id": "negated-group",
+    "texts": [
+      "If it is not the case that both the amount is more than 500 Taka and it was sent by RTGS, approve it with no fraud reason and keep checking the rest.",
+      "Approve it with no fraud reason and keep checking the rest if it is not the case that all of these are true: the amount is more than 500 Taka, it was sent by RTGS."
+    ],
+    "expected": {
+      "when": {
+        "not": {
+          "all": [
+            {
+              "fact": "event.amount",
+              "op": "gt",
+              "value": 500
+            },
+            {
+              "fact": "event.rail",
+              "op": "eq",
+              "value": "RTGS"
+            }
+          ]
+        }
+      },
+      "then": {
+        "decision": "APPROVE",
+        "reason": "NONE",
+        "freeze": false
+      },
+      "stop": false
+    }
+  }
+]
