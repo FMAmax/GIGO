@@ -1,0 +1,253 @@
+{
+  "night": "ledger_basic",
+  "waves": [],
+  "deliveries": [
+    {
+      "event": {
+        "session_id": "M3-ledger_basic",
+        "seq": 1,
+        "type": "SESSION_START",
+        "ts": "2026-12-10T22:01:00+06:00",
+        "received_at": "2026-12-10T22:01:00+06:00",
+        "config": {
+          "night_start": "2026-12-10T22:00:00+06:00",
+          "night_end": "2026-12-11T04:00:00+06:00",
+          "hold_capacity_per_hour": 5,
+          "gap_timeout_ms": 1500,
+          "accounts": [
+            {
+              "account_id": "A-1",
+              "customer_id": "C-1",
+              "balance": 1000
+            }
+          ],
+          "rules": {
+            "version": "R-1",
+            "default": {
+              "decision": "APPROVE",
+              "reason": "NONE"
+            },
+            "rules": []
+          }
+        }
+      },
+      "wave": "seq",
+      "status": 200,
+      "body": {
+        "decision": "ACK",
+        "reason_codes": [
+          "NONE"
+        ],
+        "matched_rules": [],
+        "actions": []
+      },
+      "_why": "Open with the balances in config."
+    },
+    {
+      "event": {
+        "session_id": "M3-ledger_basic",
+        "seq": 2,
+        "type": "SALARY_CREDIT",
+        "ts": "2026-12-10T22:02:00+06:00",
+        "received_at": "2026-12-10T22:02:00+06:00",
+        "account_id": "A-1",
+        "customer": {
+          "id": "C-1",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 100,
+          "last_active_days": 1,
+          "avg_monthly_out": 1000,
+          "home_geo": "Dhaka"
+        },
+        "amount": 500,
+        "source": "Employer"
+      },
+      "wave": "seq",
+      "status": 200,
+      "body": {
+        "decision": "APPROVE",
+        "reason_codes": [
+          "NONE"
+        ],
+        "matched_rules": [],
+        "actions": [],
+        "balance_after": 1500,
+        "facts": {}
+      },
+      "_why": "Incoming salary adds 500 to 1000."
+    },
+    {
+      "event": {
+        "session_id": "M3-ledger_basic",
+        "seq": 3,
+        "type": "REMITTANCE_IN",
+        "ts": "2026-12-10T22:03:00+06:00",
+        "received_at": "2026-12-10T22:03:00+06:00",
+        "account_id": "A-1",
+        "customer": {
+          "id": "C-1",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 100,
+          "last_active_days": 1,
+          "avg_monthly_out": 1000,
+          "home_geo": "Dhaka"
+        },
+        "amount": 200,
+        "source_country": "GB"
+      },
+      "wave": "seq",
+      "status": 200,
+      "body": {
+        "decision": "APPROVE",
+        "reason_codes": [
+          "NONE"
+        ],
+        "matched_rules": [],
+        "actions": [],
+        "balance_after": 1700,
+        "facts": {}
+      },
+      "_why": "Incoming remittance adds 200 to 1500."
+    },
+    {
+      "event": {
+        "session_id": "M3-ledger_basic",
+        "seq": 4,
+        "type": "TRANSFER",
+        "ts": "2026-12-10T22:04:00+06:00",
+        "received_at": "2026-12-10T22:04:00+06:00",
+        "account_id": "A-1",
+        "customer": {
+          "id": "C-1",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 100,
+          "last_active_days": 1,
+          "avg_monthly_out": 1000,
+          "home_geo": "Dhaka"
+        },
+        "amount": 700,
+        "rail": "NPSB",
+        "device_id": "D-1",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "X-9",
+          "bank": "Example Bank",
+          "name": "Payee",
+          "first_seen": null
+        }
+      },
+      "wave": "seq",
+      "status": 200,
+      "body": {
+        "decision": "APPROVE",
+        "reason_codes": [
+          "NONE"
+        ],
+        "matched_rules": [],
+        "actions": [],
+        "balance_after": 1000,
+        "facts": {}
+      },
+      "_why": "Default approval debits 700 from 1700."
+    },
+    {
+      "event": {
+        "session_id": "M3-ledger_basic",
+        "seq": 5,
+        "type": "TRANSFER",
+        "ts": "2026-12-10T22:05:00+06:00",
+        "received_at": "2026-12-10T22:05:00+06:00",
+        "account_id": "A-1",
+        "customer": {
+          "id": "C-1",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 100,
+          "last_active_days": 1,
+          "avg_monthly_out": 1000,
+          "home_geo": "Dhaka"
+        },
+        "amount": 1001,
+        "rail": "NPSB",
+        "device_id": "D-1",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "X-9",
+          "bank": "Example Bank",
+          "name": "Payee",
+          "first_seen": null
+        }
+      },
+      "wave": "seq",
+      "status": 200,
+      "body": {
+        "decision": "DECLINE",
+        "reason_codes": [
+          "INSUFFICIENT_FUNDS"
+        ],
+        "matched_rules": [],
+        "actions": [],
+        "balance_after": 1000,
+        "facts": {}
+      },
+      "_why": "1001 exceeds 1000. A decline does not debit the account."
+    },
+    {
+      "event": {
+        "session_id": "M3-ledger_basic",
+        "seq": 6,
+        "type": "BILL_PAY",
+        "ts": "2026-12-10T22:06:00+06:00",
+        "received_at": "2026-12-10T22:06:00+06:00",
+        "account_id": "A-1",
+        "customer": {
+          "id": "C-1",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 100,
+          "last_active_days": 1,
+          "avg_monthly_out": 1000,
+          "home_geo": "Dhaka"
+        },
+        "amount": 1000,
+        "biller_category": "ELECTRICITY"
+      },
+      "wave": "seq",
+      "status": 200,
+      "body": {
+        "decision": "APPROVE",
+        "reason_codes": [
+          "NONE"
+        ],
+        "matched_rules": [],
+        "actions": [],
+        "balance_after": 0,
+        "facts": {}
+      },
+      "_why": "Spending exactly the available balance is allowed and leaves zero."
+    },
+    {
+      "event": {
+        "session_id": "M3-ledger_basic",
+        "seq": 7,
+        "type": "SESSION_END",
+        "ts": "2026-12-10T22:07:00+06:00",
+        "received_at": "2026-12-10T22:07:00+06:00"
+      },
+      "wave": "seq",
+      "status": 200,
+      "body": {
+        "decision": "ACK",
+        "reason_codes": [
+          "NONE"
+        ],
+        "matched_rules": [],
+        "actions": []
+      },
+      "_why": "End the session."
+    }
+  ]
+}
