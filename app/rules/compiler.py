@@ -12,6 +12,7 @@ from app.rules.validate_tree import parse_batch
 
 SPEC = Path(__file__).with_name("rule_language.txt").read_text(encoding="utf-8")
 GROQ_SPEC = Path(__file__).with_name("groq_rule_language.txt").read_text(encoding="utf-8")
+FIXTURE = Path(__file__).resolve().parents[2] / "tests" / "rules_fixture.json"
 CACHE = {}
 
 
@@ -76,8 +77,7 @@ async def translate_batch(batch, primary):
 
 async def compile_ruleset(ruleset):
     if os.getenv("NW_COMPILER") == "fixture":
-        from app._stubs import _fixture
-        translations = _fixture()
+        translations = json.loads(FIXTURE.read_text(encoding="utf-8"))
     else:
         primary = os.getenv("NW_PRIMARY", "gemini")
         translations = CACHE.setdefault(primary, {})
