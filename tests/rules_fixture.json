@@ -92,5 +92,31 @@
       "freeze": false
     },
     "stop": false
+  },
+  "If the amount is 1000 Taka or more, hold it for the analysts as a social engineering scam, and keep checking the rest.": {
+    "when": {
+      "fact": "event.amount",
+      "op": "gte",
+      "value": 1000
+    },
+    "then": {
+      "decision": "HOLD",
+      "reason": "SOCIAL_ENGINEERING_SCAM",
+      "freeze": false
+    },
+    "stop": false
+  },
+  "If the amount is 3000 Taka or more, decline it as mule activity, freeze the account, and don't check any further rules.": {
+    "when": {
+      "fact": "event.amount",
+      "op": "gte",
+      "value": 3000
+    },
+    "then": {
+      "decision": "DECLINE",
+      "reason": "MULE_ACTIVITY",
+      "freeze": true
+    },
+    "stop": true
   }
 }
