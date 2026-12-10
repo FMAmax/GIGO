@@ -1,0 +1,99 @@
+# Pings Member 3 (verifier) after every merge to main that passes CI; pings Member 1 when CI on main is red.
+# If repo variable LIVE_URL is set, it first waits for Render to serve THIS commit (GET /version), then runs the
+# live doctor + Night 0 smoke and attaches the results — so "done" is always judged on the deployed service.
+name: verify-ping
+on:
+  workflow_run:
+    workflows: ["ci"]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: verify-ping-${{ github.event.workflow_run.head_sha }}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+      LIVE_URL: ${{ vars.LIVE_URL }}
+      VERIFIER: ZenoxXYZ
+      LEAD: FMAmax
+      REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.event.workflow_run.html_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 20
+
+      - name: CI red on main -> blocker for the lead
+        if: ${{ github.event.workflow_run.conclusion != 'success' }}
+        run: |
+          short=${SHA:0:7}
+          printf 'CI failed on `main` at %s.\n\nRun: %s\n\nFix before anything else merges. @%s\n' "$short" "$RUN_URL" "$LEAD" > body.md
+          gh issue create -R "$REPO" -t "🔴 CI red on main @ $short" -F body.md -a "$LEAD" -l blocker,m1
+
+      - uses: astral-sh/setup-uv@v5
+        if: ${{ github.event.workflow_run.conclusion == 'success' }}
+
+      - name: Install pinned environment
+        if: ${{ github.event.workflow_run.conclusion == 'success' }}
+        run: uv venv --python "$(cat .python-version)" .venv && uv pip sync --python .venv/bin/python requirements.txt
+
+      - name: Wait for Render to serve this commit, then run live checks
+        if: ${{ github.event.workflow_run.conclusion == 'success' && env.LIVE_URL != '' }}
+        run: |
+          deployed=""
+          for i in $(seq 1 48); do                       # up to 12 minutes
+            deployed=$(curl -fsS --max-time 20 "$LIVE_URL/version" | python3 -c 'import sys,json;print(json.load(sys.stdin).get("commit",""))' 2>/dev/null || true)
+            [ "$deployed" = "$SHA" ] && break
+            sleep 15
+          done
+          echo "$deployed" > deployed.txt
+          .venv/bin/python scripts/doctor.py --no-gemini --url "$LIVE_URL" > doctor.txt 2>&1 || true
+          .venv/bin/python scripts/smoke_live.py "$LIVE_URL" > smoke.txt 2>&1 || true
+          curl -fsS --max-time 20 "$LIVE_URL/version" > version.json 2>/dev/null || echo '{}' > version.json
+
+      - name: Open verify issue for Member 3
+        if: ${{ github.event.workflow_run.conclusion == 'success' }}
+        run: |
+          short=${SHA:0:7}
+          subject=$(git log -1 --format=%s "$SHA")
+          strip() { sed 's/\x1b\[[0-9;]*m//g'; }
+          {
+            echo "@$VERIFIER — new commit on \`main\` is ready to verify."
+            echo
+            echo "**Commit:** \`$short\` — $subject"
+            echo
+            echo "<details><summary>Commits included</summary>"
+            echo
+            echo '```'
+            git log --format='%h %an: %s' -10 "$SHA"
+            echo '```'
+            echo "</details>"
+            echo
+            echo "**Files changed (last commit):**"
+            echo '```'
+            git show --stat --format= "$SHA" | tail -25
+            echo '```'
+            if [ -n "$LIVE_URL" ]; then
+              dep=$(cat deployed.txt 2>/dev/null)
+              if [ "$dep" = "$SHA" ]; then echo "**Live:** $LIVE_URL is serving \`$short\` ✅"; else echo "**Live:** ⚠️ $LIVE_URL is serving \`${dep:0:7}\`, not \`$short\` (deploy slow or failed — tell Member 2)"; fi
+              echo
+              echo "### Live smoke (Night 0)"; echo '```'; strip < smoke.txt | tail -12; echo '```'
+              echo "### Live doctor"; echo '```'; strip < doctor.txt; echo '```'
+              echo "<details><summary>/version</summary>"; echo; echo '```json'; cat version.json; echo; echo '```'; echo "</details>"
+            else
+              echo "**Live:** ⚠️ repo variable \`LIVE_URL\` not set yet — no live check ran (see issue #1)."
+            fi
+            echo
+            echo "### Your checklist"
+            echo "- [ ] Run your scenario nights against the **live URL** (\`python tests/replay.py --base-url \$LIVE_URL --fresh tests/nights/*.json\`)"
+            echo "- [ ] \`/version\`: every \`module_*\` is \`ok\` once Member 2 has merged; no degradation counters"
+            echo "- [ ] Close with label \`verified\`, or add \`failed-verify\` and @mention the owner with the failing night + diff"
+          } > body.md
+          gh issue create -R "$REPO" -t "🔎 Verify main @ $short — $subject" -F body.md -a "$VERIFIER" -l needs-verify,m3

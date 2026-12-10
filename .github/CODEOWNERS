@@ -1,0 +1,8 @@
+# PRs automatically request review from the owner of the files they touch.
+*                       @FMAmax
+/app/rules/             @abidhasan9538
+/app/validate.py        @abidhasan9538
+/app/explain.py         @abidhasan9538
+/render.yaml            @abidhasan9538
+/docs/DEPLOY.md         @abidhasan9538
+/tests/                 @ZenoxXYZ
