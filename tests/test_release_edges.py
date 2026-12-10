@@ -67,12 +67,33 @@ async def test_compile_failure_consumes_sequence_and_preserves_active_rules(loca
 @pytest.mark.asyncio
 async def test_concurrent_duplicates_park_and_debit_once(local_server):
     start, transfer, end = samples()  # Starts with 1000 and no rules.
-    later = {**entry(transfer, 3, money(300), wave="ooo", amount=500), "block": 0}
-    earlier = {**entry(transfer, 2, money(800), wave="ooo", amount=200), "block": 0}
+    later = {**entry(transfer, 3, money(300), wave="ooo", amount=500), "block": 0, "delay_ms": 0}
+    duplicate = {**deepcopy(later), "delay_ms": 25}
+    conflict = {**entry(transfer, 3, {"error": "PAYLOAD_MISMATCH"}, 409, wave="ooo", amount=501),
+                "block": 0, "delay_ms": 50}
+    earlier = {**entry(transfer, 2, money(800), wave="ooo", amount=200), "block": 0, "delay_ms": 100}
     results = await run(local_server, "concurrent_duplicates", [
         entry(start, 1, ACK),
-        earlier, later, deepcopy(later),
+        earlier, later, duplicate, conflict,
         entry(transfer, 4, money(0), amount=300),
         entry(end, 5, ACK),
-    ], waves=[{"kind": "ooo", "order": [3, 3, 2]}])
+    ], waves=[{"kind": "ooo", "order": [3, 3, 3, 2]}])
     assert results[1].body == results[2].body
+
+
+@pytest.mark.asyncio
+async def test_exact_funds_hold_blocks_next_debit_until_release(local_server):
+    start, transfer, end = samples()
+    hold_night = json.loads((NIGHTS / "hold_verdicts.json").read_text(encoding="utf-8"))
+    start["config"]["rules"] = hold_night["deliveries"][0]["event"]["config"]["rules"]
+    verdict = {"session_id": start["session_id"], "type": "ANALYST_VERDICT", "ref_seq": 2, "verdict": "FRAUD"}
+    insufficient = {**money(0), "decision": "DECLINE", "reason_codes": ["INSUFFICIENT_FUNDS"]}
+    await run(local_server, "exact_funds_hold", [
+        entry(start, 1, ACK),
+        entry(transfer, 2, money(0, hold=True), amount=1000),
+        entry(transfer, 3, insufficient, amount=1),
+        entry(verdict, 4, ACK),
+        entry(transfer, 5, money(1), amount=999),
+        entry(transfer, 6, money(0), amount=1),
+        entry(end, 7, ACK),
+    ])

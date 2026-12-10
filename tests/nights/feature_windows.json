@@ -153,8 +153,8 @@
         "session_id": "M3-feature_windows",
         "seq": 4,
         "type": "TRANSFER",
-        "ts": "2026-12-10T22:23:00+06:00",
-        "received_at": "2026-12-10T22:23:00+06:00",
+        "ts": "2026-12-10T22:22:01+06:00",
+        "received_at": "2026-12-10T22:22:01+06:00",
         "account_id": "A-1",
         "customer": {
           "id": "C-1",
@@ -191,7 +191,7 @@
           "f.out_sum_30m_inc": 400
         }
       },
-      "_why": "At 23 minutes after the start, the previous debit is 11 minutes old and outside the 10-minute window. All three amounts count in the 30-minute sum."
+      "_why": "At 22:22:01 the previous debit is 10 minutes and 1 second old and falls outside the 10-minute window. All three amounts count in the 30-minute sum."
     },
     {
       "event": {
