@@ -11,6 +11,7 @@ compares every field of our JSON answer with the one correct answer: HTTP status
 is not scored). Your job: make it impossible for us to ship a wrong answer we could have caught.
 
 ## You are also the TIMEKEEPER (post-mortem action 6)
+**How you get pinged to verify, and how to answer: [`team/VERIFY_PINGS.md`](VERIFY_PINGS.md). Read it first.**
 You own the clock. Call in the team chat: merge #1 19:30, merge #2 20:15, merge #3 21:00, **freeze 21:25**,
 submit **21:55**. After the freeze nothing merges unless you allow it. From 19:30 run your harness against the
 **live URL** after every merge (`scripts/smoke_live.py` and `scripts/doctor.py --url` already exist) and flag

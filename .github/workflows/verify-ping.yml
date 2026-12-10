@@ -30,6 +30,15 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 20
 
+      - name: Skip docs-only commits (no ping for .md-only changes)
+        id: scope
+        run: |
+          if git rev-parse -q --verify "$SHA~1" >/dev/null &&              [ -z "$(git diff --name-only "$SHA~1" "$SHA" | grep -v '\.md$')" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"; echo "docs-only commit, no verify ping"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: CI red on main -> blocker for the lead
         if: ${{ github.event.workflow_run.conclusion != 'success' }}
         run: |
@@ -38,14 +47,14 @@ jobs:
           gh issue create -R "$REPO" -t "🔴 CI red on main @ $short" -F body.md -a "$LEAD" -l blocker,m1
 
       - uses: astral-sh/setup-uv@v5
-        if: ${{ github.event.workflow_run.conclusion == 'success' }}
+        if: ${{ github.event.workflow_run.conclusion == 'success' && steps.scope.outputs.skip != 'true' }}
 
       - name: Install pinned environment
-        if: ${{ github.event.workflow_run.conclusion == 'success' }}
+        if: ${{ github.event.workflow_run.conclusion == 'success' && steps.scope.outputs.skip != 'true' }}
         run: uv venv --python "$(cat .python-version)" .venv && uv pip sync --python .venv/bin/python requirements.txt
 
       - name: Wait for Render to serve this commit, then run live checks
-        if: ${{ github.event.workflow_run.conclusion == 'success' && env.LIVE_URL != '' }}
+        if: ${{ github.event.workflow_run.conclusion == 'success' && steps.scope.outputs.skip != 'true' && env.LIVE_URL != '' }}
         run: |
           deployed=""
           for i in $(seq 1 48); do                       # up to 12 minutes
@@ -59,7 +68,7 @@ jobs:
           curl -fsS --max-time 20 "$LIVE_URL/version" > version.json 2>/dev/null || echo '{}' > version.json
 
       - name: Open verify issue for Member 3
-        if: ${{ github.event.workflow_run.conclusion == 'success' }}
+        if: ${{ github.event.workflow_run.conclusion == 'success' && steps.scope.outputs.skip != 'true' }}
         run: |
           short=${SHA:0:7}
           subject=$(git log -1 --format=%s "$SHA")
