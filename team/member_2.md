@@ -1,4 +1,4 @@
-# Member 2 — Rules + Facts: Gemini compiler, evaluator, features, built-in facts
+# Member 2 — Rules engine + request validation + deployment (your accounts)
 
 Read `CONTRACTS.md` first. Source of truth: `Night_Watch_Rule_Language.pdf` (RL) — you need all of it,
 especially §1.3–§1.8 and the keyword table §2. Deadline: everything merged by 21:00.
@@ -6,18 +6,20 @@ especially §1.3–§1.8 and the keyword table §2. Deadline: everything merged 
 ## Mission in 60 seconds
 The grader streams banking events to our API. The bank's fraud rules arrive as **spoken English** (in
 SESSION_START `config.rules` and in RULES_UPDATE `rules`). We turn each rule's English into an exact
-condition tree, evaluate it on every money-out event, and report the value of every fact/feature the live
-rules read. "Facts & features" (18) + "Rule engine" (14) = 32 of 100 marks are yours.
+condition tree and evaluate it on every money-out event (Rule engine, 14 marks). You also own request
+validation (Validation, 7 marks) and the deployment, which runs on **your** Render/Gemini accounts. Member 1
+now computes the fact/feature values (`app/features.py`); you consume them through `get_fact`.
 
 ## You own
 `app/rules/keywords.py`, `app/rules/compiler.py`, `app/rules/validate_tree.py`, `app/rules/evaluate.py`,
-`app/features.py`, `app/explain.py`. Don't edit Member 1's files; read `Session` only through the contract.
+`app/explain.py`, `app/validate.py` (request validation), and the deployment (`deploy` branch, via Codex). Don't edit Member 1's files; read `Session` only through the contract.
 Work on branch `m2-rules`. You can start before the repo exists: write the modules locally with the
 layout from CONTRACTS.md and push when Member 1 shares the repo (~18:45).
 
-## You also own deployment + online services
-Repo: `https://github.com/FMAmax/GIGO`. You control Render, the Gemini API key/quota, and the keep-alive
-monitor. Do this FIRST (≈15 min), then hand Codex the grunt work and get back to the rules:
+## You also own deployment + online services (on your accounts)
+Repo: `https://github.com/FMAmax/GIGO`. The service is hosted on **your** Render account and uses **your**
+Gemini API key, so your agent can do it directly. Do this FIRST (≈15 min), let your agent/Codex do the
+clicking and config, then get back to the rules:
 1. Open a Codex session on branch `deploy` and paste `team/codex_deploy_prompt.md`. It writes `render.yaml`,
    `.python-version`, `scripts/smoke_live.py`, keep-alive scripts, `docs/DEPLOY.md`, opens PR `deploy → main`.
    Ask Member 1 to merge it.
@@ -33,8 +35,8 @@ monitor. Do this FIRST (≈15 min), then hand Codex the grunt work and get back 
    logs / Gemini quota during the 10–12 Dec evaluation window.
 
 ## Build order (do the deterministic parts first — they're testable without Gemini)
-1. `evaluate.py` (≈30 min) 2. `features.py` (≈60 min) 3. `compiler.py` + `validate_tree.py` (≈60 min)
-4. `explain.py` (5 min). Member 3 writes tests for all of these; ask them for cases.
+1. `evaluate.py` (≈30 min) 2. `validate.py` request validation (≈40 min) 3. `compiler.py` +
+`validate_tree.py` (≈60 min) 4. `explain.py` (5 min). Member 3 writes tests for all of these; ask them for cases.
 
 ## 1. Evaluator (`evaluate.py`) — RL §1.3–§1.4
 - `all`: every child true (empty → true). `any`: one child true (empty → false). `not`: negation.
@@ -56,75 +58,27 @@ monitor. Do this FIRST (≈15 min), then hand Codex the grunt work and get back 
 - `facts_read(compiled)`: every fact name in enabled rules that does not start with `event.`, de-duped.
   Unknown names may stay (they print null; not graded).
 
-## 2. Facts (`features.py`) — RL §1.5–§1.6 and §2. `compute_fact(name, event, session)`
-### event.<path>
-Dotted path into the current event; absent or null → MISSING; `""` is present; arrays not addressable.
-
-### Built-ins (only where stated, else MISSING)
-| Fact | Rule |
-|---|---|
-| `account.balance` | `session.available(event["account_id"])` before this event. Money-out only. |
-| `txn.hour` | Dhaka hour 0–23 of `ts` (ts is already +06:00: take chars 11–13). Money-out only. |
-| `txn.geo_is_home` | `event.geo == event.customer.home_geo` exactly. Money-out events that carry `geo` (TRANSFER, MFS_CASHOUT); else MISSING. |
-| `txn.amount_pct_of_monthly_avg` | `amount * 100 // max(1, avg_monthly_out)`. Money-out only. |
-| `counterparty.is_new` | `first_seen is None`. TRANSFER only. |
-| `counterparty.first_seen_days` | `(Dhaka date of ts − first_seen date).days`; MISSING if first_seen null. TRANSFER only. |
-| `counterparty.confirmed_fraud` | `counterparty.account_id in session.confirmed_fraud_payees` (true/false). TRANSFER only. |
-| `counterparty.mins_since_beneficiary_add` | latest earlier BENEFICIARY_ADD of the same customer with `beneficiary.account_id == counterparty.account_id`; floor minutes; MISSING if never. TRANSFER only. |
-Money-out = TRANSFER, MFS_CASHOUT, CARD_TXN, BILL_PAY.
-
-### Features `f.*` — make it a data table, not 40 functions
-General rules (RL §1.6): history = `session.history` (valid, non-duplicate events already processed, seq
-order, any decision, includes events from before the RULES_UPDATE). A past event counts only if it has the
-same value at the feature's **key** as the current event; if the current event has no value at the key →
-MISSING; a past event with no value at the key never counts. Window W: past `ts` in `[t − W·60, t]`
-(seconds; both ends included). "Minutes since" = `(t − past_ts) // 60`. Some features also count the
-current event "if it qualifies" (`inc`). Distinct counts compare `(type(v), v)` so values of different types differ.
-Spec per feature: `(types, key, filter, window_min, inc, agg)`; `agg` ∈ count | distinct(field) | sum |
-max | last(field) | mins_since. Count/sum/distinct → 0 if none; max/last/mins_since → MISSING if none;
-`last` → also MISSING if that latest event lacks the field. Sum/max skip events without amount.
-Keys: account = `account_id`, customer = `customer.id`, card = `card_id`, device = `device_id`,
-payee = `counterparty.account_id`. OUT4 = TRANSFER, MFS_CASHOUT, CARD_TXN, BILL_PAY.
-
-| keyword | types | key | filter | W | inc | agg |
-|---|---|---|---|---|---|---|
-| f.agents_90m | MFS_CASHOUT | account | – | 90 | yes | distinct agent_id |
-| f.bills_20m | BILL_PAY | account | – | 20 | no | count |
-| f.card_30m / f.card_cnt_5m / f.card_count_10m / f.card_txn_15m | CARD_TXN | card | – | 30/5/10/15 | no | count |
-| f.card_max_120m | CARD_TXN | card | – | 120 | yes | max amount |
-| f.card_max_30m | CARD_TXN | card | – | 30 | no | max amount |
-| f.cash_count_60m | MFS_CASHOUT | customer | – | 60 | no | count |
-| f.cash_max_45m | MFS_CASHOUT | account | – | 45 | no | max amount |
-| f.cashouts_10m | MFS_CASHOUT | account | – | 10 | no | count |
-| f.cp_senders_30m | TRANSFER | payee | – | 30 | yes | distinct account_id |
-| f.cust_amt_60m | TRANSFER, LOGIN | customer | – | 60 | no | sum amount |
-| f.dev_big_60m | TRANSFER, MFS_CASHOUT | device | amount ≥ 10000 | 60 | no | count |
-| f.dev_fail_30m | LOGIN | device | success is False | 30 | no | count |
-| f.dev_people_60m | LOGIN, TRANSFER | device | – | 60 | no | distinct customer.id |
-| f.devices_60m | LOGIN | customer | – | 60 | no | distinct device_id |
-| f.failed_25m, f.failed_logins_{20,30,45,60}m | LOGIN | customer | success is False | N | no | count |
-| f.last_memo | TRANSFER | account | – | ∞ | no | last memo |
-| f.last_out_memo | TRANSFER, MFS_CASHOUT | account | – | ∞ | no | last memo |
-| f.last_reset_method | PASSWORD_RESET | customer | – | ∞ | no | last method |
-| f.mins_since_device_change | DEVICE_CHANGE | customer | – | ∞ | no | mins_since |
-| f.mins_since_fail | LOGIN | customer | success is False | ∞ | no | mins_since |
-| f.mins_since_login | LOGIN | customer | success is True | ∞ | no | mins_since |
-| f.mins_since_out | OUT4 | account | – | ∞ | no | mins_since |
-| f.mins_since_reset | PASSWORD_RESET | customer | – | ∞ | no | mins_since |
-| f.mins_since_sim_swap | SIM_SWAP | customer | – | ∞ | no | mins_since |
-| f.new_device | DEVICE_CHANGE | customer | – | ∞ | no | last new_device_id |
-| f.out_cnt_60m, f.out_count_{10,15,20,25,30}m | OUT4 | account | – | N | no | count |
-| f.out_new_sum_90m | TRANSFER | account | first_seen missing/null | 90 | no | sum amount |
-| f.out_sum_30m_inc | OUT4 | account | – | 30 | yes | sum amount |
-| f.out_sum_{15,30,60,90}m | OUT4 | account | – | N | no | sum amount |
-| f.payers_60m | TRANSFER | payee | – | 60 | no | distinct account_id |
-| f.senders_15m | TRANSFER | payee | – | 15 | yes | distinct account_id |
-| f.senders_to_cp_60m | TRANSFER | payee | – | 60 | yes | distinct account_id |
-| f.small_card_10m | CARD_TXN | card | amount ≤ 100 | 10 | no | count |
-| f.tr_max_60m | TRANSFER | account | – | 60 | no | max amount |
-**Double-check every row against RL §2 before merging** — this table is a transcription. Any `f.` name
-not in RL §2 (e.g. `f.out_count_45m`, a "risk score") → MISSING. Never compute it.
-Note: MFS cash-outs have no `device_id`, so they never count for device-keyed features.
+## 2. Request validation (`app/validate.py`) — Validation 7 marks
+Contract: `validate(raw_body: bytes, sessions: dict) -> (event, None)` or `(None, (status, {"error": CODE}))`.
+`sessions` maps session_id → Session (has `.config['accounts']`). Member 1 calls it before the sequencer.
+400s change no state and do NOT take the seq's turn.
+Check before anything is stored or parked. Each invalid test event has exactly one problem.
+- `MALFORMED_JSON`: body not JSON, or not a JSON object.
+- `MISSING_FIELD`: a required field absent **or null**. Envelope: `session_id, seq, type, ts, received_at`.
+  Per type (PS §7.3): every listed field; nested blocks too (customer: id, segment, age_band,
+  account_age_days, last_active_days, avg_monthly_out, home_geo; counterparty: account_id, bank, name,
+  and the **key** first_seen (its value may be null); merchant: id, category, country; beneficiary:
+  account_id, bank, name; config: night_start, night_end, hold_capacity_per_hour, gap_timeout_ms,
+  accounts, rules). `memo` is optional and may be null.
+- `INVALID_FIELD`: wrong JSON type (bools are NOT ints: `True` must fail an int check — use
+  `type(x) is int`), amount ≤ 0 or not an int, unknown enum (rail NPSB/BEFTN/RTGS/INTERNAL, entry_mode
+  ONLINE/POS, verdict FRAUD/LEGIT, segment, age_band), timestamp not exactly `YYYY-MM-DDTHH:MM:SS+06:00`
+  (regex + real date check), `success` not bool, `first_seen` not `YYYY-MM-DD` or null, seq not a positive int.
+- `UNKNOWN_TYPE`: type not one of the 15 types.
+- `UNKNOWN_SESSION`: any non-SESSION_START event whose session_id has had no SESSION_START.
+- `UNKNOWN_ACCOUNT`: a money event's `account_id`, or an INTERNAL transfer's `counterparty.account_id`,
+  not in `config.accounts`.
+Unknown extra fields: ignore.
 
 ## 3. Compiler (`compiler.py`) — Gemini, strict JSON, validated, cached
 - `pip install google-genai`. Key from env `GEMINI_API_KEY`; model from env `GEMINI_MODEL`
@@ -171,7 +125,7 @@ Note: MFS cash-outs have no `device_id`, so they never count for device-keyed fe
 ## 4. Explanation (`explain.py`) — required on money events, not scored
 Mirror Night 0: `"HOLD by R-ATO-03 (ACCOUNT_TAKEOVER); facts: f.mins_since_sim_swap=15, ..."`.
 
-## Night 0 check (do this by hand early)
+## Night 0 check (do this by hand early; facts come from Member 1's features)
 Seq 6 TRANSFER at 23:20: SIM swap 23:05 → `f.mins_since_sim_swap` 15; failed logins 22:40 and 23:03 are in
 [22:35, 23:20] → `f.failed_logins_45m` 2; `counterparty.is_new` true; `f.out_count_10m` 0 → R-ATO-02 fails
 (15000 < 50000, 0 < 1), R-ATO-03 matches → HOLD, ACCOUNT_TAKEOVER, facts exactly those 4 keys.
@@ -180,7 +134,7 @@ Seq 6 TRANSFER at 23:20: SIM swap 23:05 → `f.mins_since_sim_swap` 15; failed l
 | Time | You |
 |---|---|
 | 19:15 | evaluator done + Member 3's operator tests green |
-| 20:00 | features + built-ins done; Night 0 facts right in fixture mode |
+| 19:45 | request validation done + Member 3's validation night green |
 | 20:15 | Gemini compiler compiles Night 0 R-1/R-2 to exactly the RL §1.7 trees, < 4 s; merge #2 |
 | 20:45 | paraphrase corpus from Member 3 compiles identically; tune prompt |
 | 21:00 | final merge; after that only bug fixes Member 1 asks for |

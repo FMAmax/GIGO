@@ -1,4 +1,4 @@
-# Member 1 — Lead / Integration: API, validation, sequencer, ledger, pipeline
+# Member 1 — Lead / Integration: API, sequencer, ledger, pipeline, features & facts
 
 Read `CONTRACTS.md` first. Source of truth: `Night_Watch_Problem_Statement.pdf` (PS) and
 `Night_Watch_Rule_Language.pdf` (RL). Deadline: submit by 21:55, **no commits or redeploys after 22:00.**
@@ -21,29 +21,13 @@ and return the one exact JSON answer within 8 s. Several nights run at once. Gra
 Do NOT copy code from the HADF template repo (pre-written code is banned). Only its process docs.
 
 ## You own
-`app/main.py`, `app/validate.py`, `app/sequencer.py`, `app/session.py`, `app/pipeline.py`,
+`app/main.py`, `app/sequencer.py`, `app/session.py`, `app/pipeline.py`, `app/features.py`,
 `app/timeutil.py`, `requirements.txt`, `README.md`, all merges into `main`, the submission form.
 
-## 1. Validation (`validate.py`) — 400s change no state and do NOT take the seq's turn
-Check before anything is stored or parked. Each invalid test event has exactly one problem.
-- `MALFORMED_JSON`: body not JSON, or not a JSON object.
-- `MISSING_FIELD`: a required field absent **or null**. Envelope: `session_id, seq, type, ts, received_at`.
-  Per type (PS §7.3): every listed field; nested blocks too (customer: id, segment, age_band,
-  account_age_days, last_active_days, avg_monthly_out, home_geo; counterparty: account_id, bank, name,
-  and the **key** first_seen (its value may be null); merchant: id, category, country; beneficiary:
-  account_id, bank, name; config: night_start, night_end, hold_capacity_per_hour, gap_timeout_ms,
-  accounts, rules). `memo` is optional and may be null.
-- `INVALID_FIELD`: wrong JSON type (bools are NOT ints: `True` must fail an int check — use
-  `type(x) is int`), amount ≤ 0 or not an int, unknown enum (rail NPSB/BEFTN/RTGS/INTERNAL, entry_mode
-  ONLINE/POS, verdict FRAUD/LEGIT, segment, age_band), timestamp not exactly `YYYY-MM-DDTHH:MM:SS+06:00`
-  (regex + real date check), `success` not bool, `first_seen` not `YYYY-MM-DD` or null, seq not a positive int.
-- `UNKNOWN_TYPE`: type not one of the 15 types.
-- `UNKNOWN_SESSION`: any non-SESSION_START event whose session_id has had no SESSION_START.
-- `UNKNOWN_ACCOUNT`: a money event's `account_id`, or an INTERNAL transfer's `counterparty.account_id`,
-  not in `config.accounts`.
-Unknown extra fields: ignore.
+Validation is Member 2's `app/validate.py`: call `validate(raw_body, sessions) -> (event, None) | (None, (status, body))`
+first; 400s change no state and never take a seq's turn.
 
-## 2. Sequencer (`sequencer.py`) — out-of-order 12 marks + idempotency 9 marks
+## 1. Sequencer (`sequencer.py`) — out-of-order 12 marks + idempotency 9 marks
 State per session: `next_seq`, `parked: {seq: (event, future)}`, `stored: {seq: (status, body, payload)}`,
 `given_up: set`, one `asyncio.Lock`, and a gap timer.
 - SESSION_START is sent alone; the grader waits for its ACK. It creates the Session, `next_seq = 2`.
@@ -68,7 +52,7 @@ State per session: `next_seq`, `parked: {seq: (event, future)}`, `stored: {seq: 
 - Every response must leave within 8 s. Keep a total compile timeout of ~6.5 s.
 - Memory: drop a session ~30 min after its last event (keep stored responses until then).
 
-## 3. Ledger & pipeline (`session.py`, `pipeline.py`) — ledger 10, Taka 12, concurrency 12
+## 2. Ledger & pipeline (`session.py`, `pipeline.py`) — ledger 10, Taka 12, concurrency 12
 Money-in: SALARY_CREDIT, REMITTANCE_IN. Money-out: TRANSFER, MFS_CASHOUT, CARD_TXN, BILL_PAY.
 Available balance = opening − approved debits − open holds + credits.
 Pipeline for every valid, new money event (PS §10.2), first step that answers ends it, except 5–7 always follow 4:
@@ -76,7 +60,7 @@ Pipeline for every valid, new money event (PS §10.2), first step that answers e
 2. Account frozen → `DECLINE ["ACCOUNT_FROZEN"]`, `[]`, `[]`.
 3. Available < amount → `DECLINE ["INSUFFICIENT_FUNDS"]`, `[]`, `[]`.
 4. Rule engine: `res = evaluate_ruleset(compiled, get_fact)` with
-   `get_fact = lambda name: compute_fact(name, event, session)` (Member 2). If no compiled rules (failed
+   `get_fact = lambda name: compute_fact(name, event, session)` (yours, section 3). If no compiled rules (failed
    SESSION_START) → default decision/reason.
 5. HOLD and this Dhaka clock hour's capacity used up → decision `APPROVE`, reason_codes
    `["HOLD_CAPACITY_EXCEEDED"]`, matched_rules unchanged. Capacity = `hold_capacity_per_hour` final HOLDs per
@@ -98,6 +82,76 @@ Non-money events: plain ACK. ANALYST_VERDICT (PS §10.4), also ACK:
 - FRAUD verdict on a TRANSFER (whatever we decided) → add its `counterparty.account_id` to
   `session.confirmed_fraud_payees`.
 
+## 3. Facts & features (`features.py`) — facts 18 marks (you write the values; Member 2's rules read them) — RL §1.5–§1.6 and §2. `compute_fact(name, event, session)`
+### event.<path>
+Dotted path into the current event; absent or null → MISSING; `""` is present; arrays not addressable.
+
+### Built-ins (only where stated, else MISSING)
+| Fact | Rule |
+|---|---|
+| `account.balance` | `session.available(event["account_id"])` before this event. Money-out only. |
+| `txn.hour` | Dhaka hour 0–23 of `ts` (ts is already +06:00: take chars 11–13). Money-out only. |
+| `txn.geo_is_home` | `event.geo == event.customer.home_geo` exactly. Money-out events that carry `geo` (TRANSFER, MFS_CASHOUT); else MISSING. |
+| `txn.amount_pct_of_monthly_avg` | `amount * 100 // max(1, avg_monthly_out)`. Money-out only. |
+| `counterparty.is_new` | `first_seen is None`. TRANSFER only. |
+| `counterparty.first_seen_days` | `(Dhaka date of ts − first_seen date).days`; MISSING if first_seen null. TRANSFER only. |
+| `counterparty.confirmed_fraud` | `counterparty.account_id in session.confirmed_fraud_payees` (true/false). TRANSFER only. |
+| `counterparty.mins_since_beneficiary_add` | latest earlier BENEFICIARY_ADD of the same customer with `beneficiary.account_id == counterparty.account_id`; floor minutes; MISSING if never. TRANSFER only. |
+Money-out = TRANSFER, MFS_CASHOUT, CARD_TXN, BILL_PAY.
+
+### Features `f.*` — make it a data table, not 40 functions
+General rules (RL §1.6): history = `session.history` (valid, non-duplicate events already processed, seq
+order, any decision, includes events from before the RULES_UPDATE). A past event counts only if it has the
+same value at the feature's **key** as the current event; if the current event has no value at the key →
+MISSING; a past event with no value at the key never counts. Window W: past `ts` in `[t − W·60, t]`
+(seconds; both ends included). "Minutes since" = `(t − past_ts) // 60`. Some features also count the
+current event "if it qualifies" (`inc`). Distinct counts compare `(type(v), v)` so values of different types differ.
+Spec per feature: `(types, key, filter, window_min, inc, agg)`; `agg` ∈ count | distinct(field) | sum |
+max | last(field) | mins_since. Count/sum/distinct → 0 if none; max/last/mins_since → MISSING if none;
+`last` → also MISSING if that latest event lacks the field. Sum/max skip events without amount.
+Keys: account = `account_id`, customer = `customer.id`, card = `card_id`, device = `device_id`,
+payee = `counterparty.account_id`. OUT4 = TRANSFER, MFS_CASHOUT, CARD_TXN, BILL_PAY.
+
+| keyword | types | key | filter | W | inc | agg |
+|---|---|---|---|---|---|---|
+| f.agents_90m | MFS_CASHOUT | account | – | 90 | yes | distinct agent_id |
+| f.bills_20m | BILL_PAY | account | – | 20 | no | count |
+| f.card_30m / f.card_cnt_5m / f.card_count_10m / f.card_txn_15m | CARD_TXN | card | – | 30/5/10/15 | no | count |
+| f.card_max_120m | CARD_TXN | card | – | 120 | yes | max amount |
+| f.card_max_30m | CARD_TXN | card | – | 30 | no | max amount |
+| f.cash_count_60m | MFS_CASHOUT | customer | – | 60 | no | count |
+| f.cash_max_45m | MFS_CASHOUT | account | – | 45 | no | max amount |
+| f.cashouts_10m | MFS_CASHOUT | account | – | 10 | no | count |
+| f.cp_senders_30m | TRANSFER | payee | – | 30 | yes | distinct account_id |
+| f.cust_amt_60m | TRANSFER, LOGIN | customer | – | 60 | no | sum amount |
+| f.dev_big_60m | TRANSFER, MFS_CASHOUT | device | amount ≥ 10000 | 60 | no | count |
+| f.dev_fail_30m | LOGIN | device | success is False | 30 | no | count |
+| f.dev_people_60m | LOGIN, TRANSFER | device | – | 60 | no | distinct customer.id |
+| f.devices_60m | LOGIN | customer | – | 60 | no | distinct device_id |
+| f.failed_25m, f.failed_logins_{20,30,45,60}m | LOGIN | customer | success is False | N | no | count |
+| f.last_memo | TRANSFER | account | – | ∞ | no | last memo |
+| f.last_out_memo | TRANSFER, MFS_CASHOUT | account | – | ∞ | no | last memo |
+| f.last_reset_method | PASSWORD_RESET | customer | – | ∞ | no | last method |
+| f.mins_since_device_change | DEVICE_CHANGE | customer | – | ∞ | no | mins_since |
+| f.mins_since_fail | LOGIN | customer | success is False | ∞ | no | mins_since |
+| f.mins_since_login | LOGIN | customer | success is True | ∞ | no | mins_since |
+| f.mins_since_out | OUT4 | account | – | ∞ | no | mins_since |
+| f.mins_since_reset | PASSWORD_RESET | customer | – | ∞ | no | mins_since |
+| f.mins_since_sim_swap | SIM_SWAP | customer | – | ∞ | no | mins_since |
+| f.new_device | DEVICE_CHANGE | customer | – | ∞ | no | last new_device_id |
+| f.out_cnt_60m, f.out_count_{10,15,20,25,30}m | OUT4 | account | – | N | no | count |
+| f.out_new_sum_90m | TRANSFER | account | first_seen missing/null | 90 | no | sum amount |
+| f.out_sum_30m_inc | OUT4 | account | – | 30 | yes | sum amount |
+| f.out_sum_{15,30,60,90}m | OUT4 | account | – | N | no | sum amount |
+| f.payers_60m | TRANSFER | payee | – | 60 | no | distinct account_id |
+| f.senders_15m | TRANSFER | payee | – | 15 | yes | distinct account_id |
+| f.senders_to_cp_60m | TRANSFER | payee | – | 60 | yes | distinct account_id |
+| f.small_card_10m | CARD_TXN | card | amount ≤ 100 | 10 | no | count |
+| f.tr_max_60m | TRANSFER | account | – | 60 | no | max amount |
+**Double-check every row against RL §2 before merging** — this table is a transcription. Any `f.` name
+not in RL §2 (e.g. `f.out_count_45m`, a "risk score") → MISSING. Never compute it.
+Note: MFS cash-outs have no `device_id`, so they never count for device-keyed features.
+
 ## 4. README (rulebook requirement)
 Setup, run, tech stack, architecture, how rules are compiled (Gemini), AI tools used (Claude Code, Codex,
 Gemini), libraries, credit to the HADF template's process docs, the combination assumption, deployed URL.
@@ -106,7 +160,8 @@ Gemini), libraries, credit to the HADF template's process docs, the combination 
 | Time | You |
 |---|---|
 | 18:45 | repo + skeleton + /health pushed (done); question posted to organizers |
-| 19:30 | validation + sequencer done with a fake engine; merge #1 |
+| 19:30 | sequencer done (use a stub validator until Member 2's `validate.py` lands); merge #1 |
+| 20:00 | features + built-ins done; Night 0 seq 6 facts right in fixture mode |
 | 20:15 | pipeline + ledger + verdicts done; merge #2 with Member 2; Night 0 runs end-to-end |
 | 20:45 | Night 0 replay from Member 3 passes 100 % |
 | 21:00 | merge #3: fixes from Member 3's failing scenarios |

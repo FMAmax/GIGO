@@ -12,8 +12,8 @@ Ask your human: **"Which member are you: 1, 2 or 3?"** if they haven't said. The
 
 | Member | GitHub | Role | Branch |
 |---|---|---|---|
-| 1 | FMAmax | Lead / integration: API, validation, sequencer, ledger, pipeline, README, submission | `m1-core` |
-| 2 | abidhasan9538 | Rules + facts (Gemini compiler, evaluator, features, explanation) **and deployment + online services** (Render, Gemini key/quota, keep-alive monitor) | `m2-rules`, `deploy` |
+| 1 | FMAmax | Lead / integration: API, sequencer, ledger, pipeline, **features & built-in facts**, README, submission | `m1-core` |
+| 2 | abidhasan9538 | Rules engine (Gemini compiler, evaluator, explanation), **request validation**, and **deployment on his own Render/Gemini accounts** (keep-alive, freeze) | `m2-rules`, `deploy` |
 | 3 | ZenoxXYZ | All testing: replay harness, scenario nights, rule corpus, rush test, live checks | `m3-tests` |
 | Deploy | Codex session run by **Member 2** (`team/codex_deploy_prompt.md`) | Render config, smoke script, keep-alive, DEPLOY.md | `deploy` |
 

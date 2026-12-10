@@ -8,7 +8,7 @@ Everyone codes against these. If you need to change one, tell Member 1 first —
 GIGO/
   app/
     main.py            M1  FastAPI app: GET /health, POST /decide
-    validate.py        M1  request validation -> 400 errors
+    validate.py        M2  request validation -> 400 errors
     sequencer.py       M1  per-session ordering, gaps, duplicates, STALE_SEQ
     session.py         M1  Session state (ledger, holds, freezes, history, stored responses)
     pipeline.py        M1  money pipeline steps 1-7, verdicts, non-money ACK
@@ -18,7 +18,7 @@ GIGO/
       compiler.py      M2  English ruleset -> compiled ruleset (Gemini) + fixture mode
       validate_tree.py M2  sanity-check compiled trees
       evaluate.py      M2  eval_condition, evaluate_ruleset, facts_read
-    features.py        M2  compute_fact(): built-in facts + f.* features
+    features.py        M1  compute_fact(): built-in facts + f.* features
     explain.py         M2  build_explanation()
   tests/               M3  everything under tests/ and tests/nights/
   scripts/             M2 via Codex (deploy) smoke_live.py etc.
@@ -74,7 +74,7 @@ def evaluate_ruleset(compiled: dict, get_fact) -> dict
 def facts_read(compiled: dict) -> list[str]
     # every non-"event.*" fact keyword read by ENABLED rules, de-duplicated, first-seen order
 
-# app/features.py  (M2)
+# app/features.py  (M1)
 def compute_fact(name: str, event: dict, session: "Session") -> Any   # value or MISSING
     # handles "event.<path>", built-ins (account.*, txn.*, counterparty.*), and "f.*".
     # Anything not in the keyword table -> MISSING.
@@ -82,7 +82,11 @@ def compute_fact(name: str, event: dict, session: "Session") -> Any   # value or
 # app/explain.py  (M2)
 def build_explanation(decision, matched_rules, reason_codes, facts) -> str
 
-# app/session.py  (M1) — what M2 may READ (never write)
+# app/validate.py  (M2)
+def validate(raw_body: bytes, sessions: dict) -> tuple[dict | None, tuple[int, dict] | None]
+    # (event, None) if valid, else (None, (400, {"error": CODE}))
+
+# app/session.py  (M1) — what other modules may READ (never write)
 class Session:
     session_id: str
     config: dict

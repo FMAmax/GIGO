@@ -13,7 +13,7 @@ is not scored). Your job: make it impossible for us to ship a wrong answer we co
 ## You own
 Everything under `tests/` (branch `m3-tests`): `tests/replay.py`, `tests/nights/*.json`,
 `tests/rules_fixture.json`, `tests/rules_corpus.json`, `tests/test_*.py`, `tests/rush.py`.
-Report failures to the owner (Member 1: API/ordering/ledger; Member 2: rules/facts) with the night file
+Report failures to the owner (Member 1: ordering/ledger/pipeline/features & facts; Member 2: rule translation/evaluation, request validation, deployment) with the night file
 and the diff. Don't fix their code yourself unless they ask.
 
 ## 1. Replay harness `tests/replay.py` (first, by 19:00)
