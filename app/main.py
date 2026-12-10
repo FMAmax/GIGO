@@ -10,7 +10,8 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app import diag
+from app import diag, sequencer
+from app._compat import validate
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
@@ -31,10 +32,18 @@ async def version():
 async def decide(request: Request):
     raw = await request.body()
     try:
-        event = json.loads(raw)
-    except (ValueError, UnicodeDecodeError):
-        return JSONResponse(status_code=400, content={"error": "MALFORMED_JSON"})
-    if not isinstance(event, dict):
-        return JSONResponse(status_code=400, content={"error": "MALFORMED_JSON"})
-    # TODO(Member 1): validate -> sequencer -> pipeline. Stub answer until then.
-    return {"decision": "ACK", "reason_codes": ["NONE"], "matched_rules": [], "actions": []}
+        event, err = validate(raw, sequencer.sessions)
+    except Exception as e:  # noqa: BLE001 - a validator bug must never become a 500
+        diag.record("validate", "crash", f"{type(e).__name__}: {e}")
+        try:
+            event, err = json.loads(raw), None
+        except ValueError:
+            event, err = None, (400, {"error": "MALFORMED_JSON"})
+        if err is None and (not isinstance(event, dict) or event.get("session_id") not in sequencer.sessions
+                            and event.get("type") != "SESSION_START"):
+            err = (400, {"error": "MALFORMED_JSON" if not isinstance(event, dict) else "UNKNOWN_SESSION"})
+    if err is not None:
+        status, body = err
+        return JSONResponse(status_code=status, content=body)
+    status, body = await sequencer.handle(event)
+    return JSONResponse(status_code=status, content=body)
