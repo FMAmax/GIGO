@@ -180,3 +180,15 @@ async def test_features_windows_and_facts():
     assert b["facts"] == {"f.out_count_10m": 2, "f.out_sum_30m_inc": 300,
                           "counterparty.mins_since_beneficiary_add": None}
     assert b["decision"] == "HOLD"
+
+
+def test_fact_name_repair():
+    from app.factnames import repair
+    c = {"rules": [{"id": "R", "when": {"all": [{"fact": "failed_logins_45m", "op": "gte", "value": 2},
+                                                 {"not": {"fact": "mins_since_sim_swap", "op": "gt", "value": 60}},
+                                                 {"fact": "is_new", "op": "eq", "value": True},
+                                                 {"fact": "event.amount", "op": "gte", "value": 1},
+                                                 {"fact": "risk_score", "op": "gte", "value": 80}]}}]}
+    leaves = repair(c)["rules"][0]["when"]["all"]
+    assert [leaves[0]["fact"], leaves[1]["not"]["fact"], leaves[2]["fact"], leaves[3]["fact"], leaves[4]["fact"]] == \
+        ["f.failed_logins_45m", "f.mins_since_sim_swap", "counterparty.is_new", "event.amount", "risk_score"]

@@ -11,6 +11,7 @@ import time
 
 from app import diag
 from app._compat import compile_ruleset
+from app.factnames import repair
 from app.pipeline import apply
 from app.session import Session
 
@@ -46,8 +47,12 @@ sessions: dict = {}    # session_id -> Session (what validate() needs)
 def _start_compile(night: Night, ev: dict):
     rules = ev["config"]["rules"] if ev["type"] == "SESSION_START" else ev["rules"]
     if ev["seq"] not in night.compile_tasks:
-        night.compile_tasks[ev["seq"]] = asyncio.ensure_future(
-            asyncio.wait_for(compile_ruleset(rules), timeout=COMPILE_TIMEOUT_S))
+        night.compile_tasks[ev["seq"]] = asyncio.ensure_future(_compile_and_repair(rules))
+
+
+async def _compile_and_repair(rules):
+    compiled = await asyncio.wait_for(compile_ruleset(rules), timeout=COMPILE_TIMEOUT_S)
+    return repair(copy.deepcopy(compiled))   # deep copy: never mutate the compiler's cache
 
 
 def _reply(stored):
