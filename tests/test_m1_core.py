@@ -192,3 +192,18 @@ def test_fact_name_repair():
     leaves = repair(c)["rules"][0]["when"]["all"]
     assert [leaves[0]["fact"], leaves[1]["not"]["fact"], leaves[2]["fact"], leaves[3]["fact"], leaves[4]["fact"]] == \
         ["f.failed_logins_45m", "f.mins_since_sim_swap", "counterparty.is_new", "event.amount", "risk_score"]
+
+
+def test_reason_codes_only_from_winning_decision():
+    """Organizer clarification 10 Dec: strictest decision wins; reasons only from rules with that decision."""
+    from app._compat import evaluate_ruleset
+
+    def rule(i, p, d, r, stop=False):
+        return {"id": i, "priority": p, "enabled": True, "when": {"all": []},
+                "then": {"decision": d, "reason": r, "freeze": False}, "stop": stop}
+    res = evaluate_ruleset(compiled([rule("R1", 1, "HOLD", "ACCOUNT_TAKEOVER"), rule("R2", 2, "DECLINE", "MULE_ACTIVITY"),
+                                     rule("R3", 3, "APPROVE", "NONE"), rule("R4", 4, "DECLINE", "CARD_TESTING")]),
+                           lambda n: None)
+    assert res["decision"] == "DECLINE"
+    assert res["reason_codes"] == ["MULE_ACTIVITY", "CARD_TESTING"]
+    assert res["matched_rules"] == ["R1", "R2", "R3", "R4"]

@@ -73,9 +73,10 @@ def evaluate_ruleset(compiled, get_fact):
         d = compiled["default"]
         return {"decision": d["decision"], "reason_codes": [d["reason"]], "matched_rules": [], "freeze": False}
     decision = max((r["then"]["decision"] for r in matched), key=lambda d: SEVERITY[d])
+    # Organizer clarification (10 Dec): reasons come only from matched rules whose decision is the winning one.
     reasons = []
     for r in matched:
-        if r["then"]["reason"] not in reasons:
+        if r["then"]["decision"] == decision and r["then"]["reason"] not in reasons:
             reasons.append(r["then"]["reason"])
     if len(reasons) > 1 and "NONE" in reasons:
         reasons.remove("NONE")

@@ -102,11 +102,11 @@ All built-in facts and every `f.*` feature of the keyword table, defined as one 
 non-duplicate event already processed in the night, so a feature read for the first time after a
 `RULES_UPDATE` still sees the whole night. Anything the table does not define is reported as missing (`null`).
 
-### Documented assumption
-The specification does not state how several matching non-stop rules combine. We use: `matched_rules` = all
-matches in evaluation order; `decision` = the most severe (DECLINE > HOLD > APPROVE); `reason_codes` = the
-matched reasons in order, de-duplicated (`"NONE"` dropped when another reason is present). This lives in one
-function, `evaluate_ruleset`.
+### Combining several matching rules (organizer clarification, 10 Dec)
+`matched_rules` = all matching rules in evaluation order; `decision` = the strictest (DECLINE > HOLD > APPROVE);
+`reason_codes` = the reasons of the matched rules **whose decision is the winning one**, in evaluation order,
+de-duplicated. Lives in one function, `evaluate_ruleset`. A duplicate delivery may differ only in `received_at`,
+which is ignored when comparing payloads.
 
 ### Reliability
 - One worker, all state in memory; `/health` answers instantly.

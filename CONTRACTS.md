@@ -105,13 +105,12 @@ async def apply(session: Session, event: dict) -> tuple[int, dict]   # (http_sta
 - Money event: `decision, reason_codes, matched_rules, actions, balance_after, facts, explanation`
 - Error: status 400/409/422 with `{"error":"<CODE>"}`
 
-## Decided assumption (not stated by the organizers — one function, easy to flip)
+## Multi-rule combination (organizer clarification, 10 Dec — no longer an assumption)
 
-When several rules match (none stops before them): `matched_rules` = all matched ids in evaluation
-order; `decision` = most severe matched (DECLINE > HOLD > APPROVE); `reason_codes` = reasons of the
-matched rules in evaluation order, de-duplicated, with `"NONE"` dropped unless nothing else is left.
-No rule matched → `default.decision`, `[default.reason]`, `matched_rules: []`.
-Lives in `evaluate_ruleset()` only.
+`matched_rules` = all matched ids in evaluation order; `decision` = strictest matched (DECLINE > HOLD > APPROVE);
+`reason_codes` = reasons of matched rules whose decision equals the winning decision, in order, de-duplicated.
+No rule matched → `default.decision`, `[default.reason]`, `matched_rules: []`. Lives in `evaluate_ruleset()` only.
+Duplicates: same session_id + seq + payload, except `received_at` may differ.
 
 ## Git
 

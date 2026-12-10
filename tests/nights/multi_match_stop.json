@@ -152,7 +152,6 @@
       "body": {
         "decision": "DECLINE",
         "reason_codes": [
-          "CARD_TESTING",
           "MULE_ACTIVITY"
         ],
         "matched_rules": [
@@ -164,7 +163,7 @@
         "balance_after": 1750,
         "facts": {}
       },
-      "_why": "The stop rule suppresses R-D. Team combination policy keeps both non-NONE reasons."
+      "_why": "The stop rule suppresses R-D. Organizer clarification (10 Dec): strictest decision DECLINE wins and reason_codes come only from matched rules with the winning decision -> R-C's MULE_ACTIVITY."
     },
     {
       "event": {

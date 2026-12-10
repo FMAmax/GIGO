@@ -45,7 +45,7 @@ python tests/replay.py --base-url https://gigo-night-watch.onrender.com --fresh 
 - AI tools: Claude Code, Codex for engineering; Groq + Gemini at runtime. Every member can explain the code.
 
 ## 4:40 – 5:00 · Close
-- Documented assumption: how several matching rules combine (most severe decision, reasons in order).
+- Multi-rule combination follows the organizers' clarification: strictest decision wins, reasons only from rules with that decision.
 - "Thanks — team GIGO."
 
 After recording: upload, paste the link into the submission form (Member 1 submits by 21:55).
