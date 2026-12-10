@@ -48,7 +48,7 @@ async def translate_batch(batch, primary):
     fallback = "groq" if primary == "gemini" else "gemini"
     instructions = ('\nTranslate the supplied texts only. Output JSON {"rules":[{"id":...,'
               '"when":...,"then":{"decision":...,"reason":...,"freeze":false},"stop":false}]}. '
-              'Keep input IDs. Use unknown.<snake_name> for undefined facts. Rules:\n'
+              'The expected top level is an object with a rules array. Each array entry is an object, never an encoded string. Keep input IDs. Use unknown.<snake_name> for undefined facts. Rules:\n'
               + json.dumps(batch, ensure_ascii=False))
     loop = asyncio.get_running_loop()
     deadline = loop.time() + 6.45

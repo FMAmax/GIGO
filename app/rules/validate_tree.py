@@ -33,11 +33,19 @@ def check_condition(node, depth=1):
 
 
 def parse_batch(payload, ids):
-    rules = payload["rules"]
+    # Gemini sometimes follows the Night 0 example and returns its array directly.
+    if isinstance(payload, list):
+        rules = payload
+    elif isinstance(payload, dict):
+        rules = payload.get("rules")
+    else:
+        raise ValueError("expected a rules object or array")
     if not isinstance(rules, list) or len(rules) != len(ids):
         raise ValueError("incomplete batch")
     result = {}
     for rule in rules:
+        if not isinstance(rule, dict) or not isinstance(rule.get("id"), str):
+            raise ValueError("invalid rule entry")
         key = rule["id"]
         when, then, stop = rule["when"], rule["then"], rule["stop"]
         check_condition(when)
