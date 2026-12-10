@@ -1,0 +1,217 @@
+{
+  "night": "feature_windows",
+  "waves": [],
+  "deliveries": [
+    {
+      "event": {
+        "session_id": "M3-feature_windows",
+        "seq": 1,
+        "type": "SESSION_START",
+        "ts": "2026-12-10T22:01:00+06:00",
+        "received_at": "2026-12-10T22:01:00+06:00",
+        "config": {
+          "night_start": "2026-12-10T22:00:00+06:00",
+          "night_end": "2026-12-11T04:00:00+06:00",
+          "hold_capacity_per_hour": 5,
+          "gap_timeout_ms": 1500,
+          "accounts": [
+            {
+              "account_id": "A-1",
+              "customer_id": "C-1",
+              "balance": 1000
+            }
+          ],
+          "rules": {
+            "version": "R-1",
+            "default": {
+              "decision": "APPROVE",
+              "reason": "NONE"
+            },
+            "rules": [
+              {
+                "id": "R-WINDOW",
+                "text": "If both the account sent 1 or more outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 10 minutes before this one and the sum of this account's outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 30 minutes up to and including this event is 300 or more, hold it as mule activity and keep checking the rest.",
+                "enabled": true,
+                "priority": 1
+              },
+              {
+                "id": "R-DISABLED",
+                "text": "If analysts have confirmed this payee is a fraudster, decline it as mule activity and don't check any further rules.",
+                "enabled": false,
+                "priority": 1
+              }
+            ]
+          }
+        }
+      },
+      "wave": "seq",
+      "status": 200,
+      "body": {
+        "decision": "ACK",
+        "reason_codes": [
+          "NONE"
+        ],
+        "matched_rules": [],
+        "actions": []
+      },
+      "_why": "Open with the balances in config."
+    },
+    {
+      "event": {
+        "session_id": "M3-feature_windows",
+        "seq": 2,
+        "type": "TRANSFER",
+        "ts": "2026-12-10T22:02:00+06:00",
+        "received_at": "2026-12-10T22:02:00+06:00",
+        "account_id": "A-1",
+        "customer": {
+          "id": "C-1",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 100,
+          "last_active_days": 1,
+          "avg_monthly_out": 1000,
+          "home_geo": "Dhaka"
+        },
+        "amount": 100,
+        "rail": "NPSB",
+        "device_id": "D-1",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "X-9",
+          "bank": "Example Bank",
+          "name": "Payee",
+          "first_seen": null
+        }
+      },
+      "wave": "seq",
+      "status": 200,
+      "body": {
+        "decision": "APPROVE",
+        "reason_codes": [
+          "NONE"
+        ],
+        "matched_rules": [],
+        "actions": [],
+        "balance_after": 900,
+        "facts": {
+          "f.out_count_10m": 0,
+          "f.out_sum_30m_inc": 100
+        }
+      },
+      "_why": "No earlier outgoing payments, and the inclusive sum counts this 100."
+    },
+    {
+      "event": {
+        "session_id": "M3-feature_windows",
+        "seq": 3,
+        "type": "TRANSFER",
+        "ts": "2026-12-10T22:12:00+06:00",
+        "received_at": "2026-12-10T22:12:00+06:00",
+        "account_id": "A-1",
+        "customer": {
+          "id": "C-1",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 100,
+          "last_active_days": 1,
+          "avg_monthly_out": 1000,
+          "home_geo": "Dhaka"
+        },
+        "amount": 200,
+        "rail": "NPSB",
+        "device_id": "D-1",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "X-9",
+          "bank": "Example Bank",
+          "name": "Payee",
+          "first_seen": null
+        }
+      },
+      "wave": "seq",
+      "status": 200,
+      "body": {
+        "decision": "HOLD",
+        "reason_codes": [
+          "MULE_ACTIVITY"
+        ],
+        "matched_rules": [
+          "R-WINDOW"
+        ],
+        "actions": [],
+        "balance_after": 700,
+        "facts": {
+          "f.out_count_10m": 1,
+          "f.out_sum_30m_inc": 300
+        }
+      },
+      "_why": "At exactly 10 minutes, the first transfer still counts. Inclusive sum is 300."
+    },
+    {
+      "event": {
+        "session_id": "M3-feature_windows",
+        "seq": 4,
+        "type": "TRANSFER",
+        "ts": "2026-12-10T22:23:00+06:00",
+        "received_at": "2026-12-10T22:23:00+06:00",
+        "account_id": "A-1",
+        "customer": {
+          "id": "C-1",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 100,
+          "last_active_days": 1,
+          "avg_monthly_out": 1000,
+          "home_geo": "Dhaka"
+        },
+        "amount": 100,
+        "rail": "NPSB",
+        "device_id": "D-1",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "X-9",
+          "bank": "Example Bank",
+          "name": "Payee",
+          "first_seen": null
+        }
+      },
+      "wave": "seq",
+      "status": 200,
+      "body": {
+        "decision": "APPROVE",
+        "reason_codes": [
+          "NONE"
+        ],
+        "matched_rules": [],
+        "actions": [],
+        "balance_after": 600,
+        "facts": {
+          "f.out_count_10m": 0,
+          "f.out_sum_30m_inc": 400
+        }
+      },
+      "_why": "At 23 minutes after the start, the previous debit is 11 minutes old and outside the 10-minute window. All three amounts count in the 30-minute sum."
+    },
+    {
+      "event": {
+        "session_id": "M3-feature_windows",
+        "seq": 5,
+        "type": "SESSION_END",
+        "ts": "2026-12-10T22:24:00+06:00",
+        "received_at": "2026-12-10T22:24:00+06:00"
+      },
+      "wave": "seq",
+      "status": 200,
+      "body": {
+        "decision": "ACK",
+        "reason_codes": [
+          "NONE"
+        ],
+        "matched_rules": [],
+        "actions": []
+      },
+      "_why": "End."
+    }
+  ]
+}

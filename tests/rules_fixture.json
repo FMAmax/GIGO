@@ -92,5 +92,229 @@
       "freeze": false
     },
     "stop": false
+  },
+  "If the amount is 1000 Taka or more, hold it for the analysts as a social engineering scam, and keep checking the rest.": {
+    "when": {
+      "fact": "event.amount",
+      "op": "gte",
+      "value": 1000
+    },
+    "then": {
+      "decision": "HOLD",
+      "reason": "SOCIAL_ENGINEERING_SCAM",
+      "freeze": false
+    },
+    "stop": false
+  },
+  "If the amount is 3000 Taka or more, decline it as mule activity, freeze the account, and don't check any further rules.": {
+    "when": {
+      "fact": "event.amount",
+      "op": "gte",
+      "value": 3000
+    },
+    "then": {
+      "decision": "DECLINE",
+      "reason": "MULE_ACTIVITY",
+      "freeze": true
+    },
+    "stop": true
+  },
+  "If this customer failed to log in 2 or more times in the 45 minutes before this event, hold it as account takeover and keep checking the rest.": {
+    "when": {
+      "fact": "f.failed_logins_45m",
+      "op": "gte",
+      "value": 2
+    },
+    "then": {
+      "decision": "HOLD",
+      "reason": "ACCOUNT_TAKEOVER",
+      "freeze": false
+    },
+    "stop": false
+  },
+  "If both the account sent 1 or more outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 10 minutes before this one and the sum of this account's outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 30 minutes up to and including this event is 300 or more, hold it as mule activity and keep checking the rest.": {
+    "when": {
+      "all": [
+        {
+          "fact": "f.out_count_10m",
+          "op": "gte",
+          "value": 1
+        },
+        {
+          "fact": "f.out_sum_30m_inc",
+          "op": "gte",
+          "value": 300
+        }
+      ]
+    },
+    "then": {
+      "decision": "HOLD",
+      "reason": "MULE_ACTIVITY",
+      "freeze": false
+    },
+    "stop": false
+  },
+  "If analysts have confirmed this payee is a fraudster, decline it as mule activity and don't check any further rules.": {
+    "when": {
+      "fact": "counterparty.confirmed_fraud",
+      "op": "eq",
+      "value": true
+    },
+    "then": {
+      "decision": "DECLINE",
+      "reason": "MULE_ACTIVITY",
+      "freeze": false
+    },
+    "stop": true
+  },
+  "If the memo is missing or null, hold it as social engineering scam and don't check any further rules.": {
+    "when": {
+      "fact": "event.memo",
+      "op": "is_missing",
+      "value": null
+    },
+    "then": {
+      "decision": "HOLD",
+      "reason": "SOCIAL_ENGINEERING_SCAM",
+      "freeze": false
+    },
+    "stop": true
+  },
+  "If the latest outgoing transfer memo is something other than \"cash\", hold it as social engineering scam and keep checking the rest.": {
+    "when": {
+      "fact": "f.last_memo",
+      "op": "neq",
+      "value": "cash"
+    },
+    "then": {
+      "decision": "HOLD",
+      "reason": "SOCIAL_ENGINEERING_SCAM",
+      "freeze": false
+    },
+    "stop": false
+  },
+  "If it is not the case that the memo is none of these: \"cash\", hold it as social engineering scam and do not check any further rules.": {
+    "when": {
+      "not": {
+        "fact": "event.memo",
+        "op": "not_in",
+        "value": [
+          "cash"
+        ]
+      }
+    },
+    "then": {
+      "decision": "HOLD",
+      "reason": "SOCIAL_ENGINEERING_SCAM",
+      "freeze": false
+    },
+    "stop": true
+  },
+  "If whether this is a new payee equals the number 1, decline it as card testing and don't check any further rules.": {
+    "when": {
+      "fact": "counterparty.is_new",
+      "op": "eq",
+      "value": 1
+    },
+    "then": {
+      "decision": "DECLINE",
+      "reason": "CARD_TESTING",
+      "freeze": false
+    },
+    "stop": true
+  },
+  "If the memo contains any of these, ignoring case: \"ÉLAN\", \"টাকা\", hold it as social engineering scam and do not check any further rules.": {
+    "when": {
+      "fact": "event.memo",
+      "op": "contains_any",
+      "value": [
+        "ÉLAN",
+        "টাকা"
+      ]
+    },
+    "then": {
+      "decision": "HOLD",
+      "reason": "SOCIAL_ENGINEERING_SCAM",
+      "freeze": false
+    },
+    "stop": true
+  },
+  "If the transfer rail is one of an empty list of values, which is never true, decline it as mule activity and don't check any further rules.": {
+    "when": {
+      "fact": "event.rail",
+      "op": "in",
+      "value": []
+    },
+    "then": {
+      "decision": "DECLINE",
+      "reason": "MULE_ACTIVITY",
+      "freeze": false
+    },
+    "stop": true
+  },
+  "If the transfer rail is none of an empty list of values, hold it as social engineering scam and don't check any further rules.": {
+    "when": {
+      "fact": "event.rail",
+      "op": "not_in",
+      "value": []
+    },
+    "then": {
+      "decision": "HOLD",
+      "reason": "SOCIAL_ENGINEERING_SCAM",
+      "freeze": false
+    },
+    "stop": true
+  },
+  "If the amount is at least 100 Taka, approve it with no fraud reason and keep checking the rest.": {
+    "when": {
+      "fact": "event.amount",
+      "op": "gte",
+      "value": 100
+    },
+    "then": {
+      "decision": "APPROVE",
+      "reason": "NONE",
+      "freeze": false
+    },
+    "stop": false
+  },
+  "If the amount is at least 200 Taka, hold it as card testing and keep checking the rest.": {
+    "when": {
+      "fact": "event.amount",
+      "op": "gte",
+      "value": 200
+    },
+    "then": {
+      "decision": "HOLD",
+      "reason": "CARD_TESTING",
+      "freeze": false
+    },
+    "stop": false
+  },
+  "If the amount is at least 300 Taka, decline it as mule activity and don't check any further rules.": {
+    "when": {
+      "fact": "event.amount",
+      "op": "gte",
+      "value": 300
+    },
+    "then": {
+      "decision": "DECLINE",
+      "reason": "MULE_ACTIVITY",
+      "freeze": false
+    },
+    "stop": true
+  },
+  "If the amount is at least 400 Taka, hold it as account takeover and keep checking the rest.": {
+    "when": {
+      "fact": "event.amount",
+      "op": "gte",
+      "value": 400
+    },
+    "then": {
+      "decision": "HOLD",
+      "reason": "ACCOUNT_TAKEOVER",
+      "freeze": false
+    },
+    "stop": false
   }
 }
