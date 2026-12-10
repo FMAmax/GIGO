@@ -1,0 +1,302 @@
+{
+  "night": "operators",
+  "waves": [],
+  "deliveries": [
+    {
+      "event": {
+        "session_id": "M3-operators",
+        "seq": 1,
+        "type": "SESSION_START",
+        "ts": "2026-12-10T22:01:00+06:00",
+        "received_at": "2026-12-10T22:01:00+06:00",
+        "config": {
+          "night_start": "2026-12-10T22:00:00+06:00",
+          "night_end": "2026-12-11T04:00:00+06:00",
+          "hold_capacity_per_hour": 5,
+          "gap_timeout_ms": 1500,
+          "accounts": [
+            {
+              "account_id": "A-1",
+              "customer_id": "C-1",
+              "balance": 1000
+            }
+          ],
+          "rules": {
+            "version": "R-1",
+            "default": {
+              "decision": "APPROVE",
+              "reason": "NONE"
+            },
+            "rules": [
+              {
+                "id": "R-MISSING",
+                "text": "If the memo is missing or null, hold it as social engineering scam and don't check any further rules.",
+                "enabled": true,
+                "priority": 2
+              },
+              {
+                "id": "R-NEQ",
+                "text": "If the latest outgoing transfer memo is something other than \"cash\", hold it as social engineering scam and keep checking the rest.",
+                "enabled": true,
+                "priority": 5
+              },
+              {
+                "id": "R-NOT",
+                "text": "If it is not the case that the memo is none of these: \"cash\", hold it as social engineering scam and do not check any further rules.",
+                "enabled": true,
+                "priority": 3
+              },
+              {
+                "id": "R-TYPE",
+                "text": "If whether this is a new payee equals the number 1, decline it as card testing and don't check any further rules.",
+                "enabled": true,
+                "priority": 1
+              },
+              {
+                "id": "R-MEMO",
+                "text": "If the memo contains any of these, ignoring case: \"ÉLAN\", \"টাকা\", hold it as social engineering scam and do not check any further rules.",
+                "enabled": true,
+                "priority": 4
+              },
+              {
+                "id": "R-IN",
+                "text": "If the transfer rail is one of an empty list of values, which is never true, decline it as mule activity and don't check any further rules.",
+                "enabled": true,
+                "priority": 1
+              },
+              {
+                "id": "R-NOT-IN",
+                "text": "If the transfer rail is none of an empty list of values, hold it as social engineering scam and don't check any further rules.",
+                "enabled": true,
+                "priority": 6
+              }
+            ]
+          }
+        }
+      },
+      "wave": "seq",
+      "status": 200,
+      "body": {
+        "decision": "ACK",
+        "reason_codes": [
+          "NONE"
+        ],
+        "matched_rules": [],
+        "actions": []
+      },
+      "_why": "Open with the balances in config."
+    },
+    {
+      "event": {
+        "session_id": "M3-operators",
+        "seq": 2,
+        "type": "TRANSFER",
+        "ts": "2026-12-10T22:02:00+06:00",
+        "received_at": "2026-12-10T22:02:00+06:00",
+        "account_id": "A-1",
+        "customer": {
+          "id": "C-1",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 100,
+          "last_active_days": 1,
+          "avg_monthly_out": 1000,
+          "home_geo": "Dhaka"
+        },
+        "amount": 100,
+        "rail": "NPSB",
+        "device_id": "D-1",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "X-9",
+          "bank": "Example Bank",
+          "name": "Payee",
+          "first_seen": null
+        },
+        "memo": null
+      },
+      "wave": "seq",
+      "status": 200,
+      "body": {
+        "decision": "HOLD",
+        "reason_codes": [
+          "SOCIAL_ENGINEERING_SCAM"
+        ],
+        "matched_rules": [
+          "R-MISSING"
+        ],
+        "actions": [],
+        "balance_after": 900,
+        "facts": {
+          "f.last_memo": null,
+          "counterparty.is_new": true
+        }
+      },
+      "_why": "A new-payee boolean does not equal integer 1. Null memo matches is_missing."
+    },
+    {
+      "event": {
+        "session_id": "M3-operators",
+        "seq": 3,
+        "type": "TRANSFER",
+        "ts": "2026-12-10T22:03:00+06:00",
+        "received_at": "2026-12-10T22:03:00+06:00",
+        "account_id": "A-1",
+        "customer": {
+          "id": "C-1",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 100,
+          "last_active_days": 1,
+          "avg_monthly_out": 1000,
+          "home_geo": "Dhaka"
+        },
+        "amount": 100,
+        "rail": "NPSB",
+        "device_id": "D-1",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "X-9",
+          "bank": "Example Bank",
+          "name": "Payee",
+          "first_seen": null
+        },
+        "memo": "élan"
+      },
+      "wave": "seq",
+      "status": 200,
+      "body": {
+        "decision": "HOLD",
+        "reason_codes": [
+          "SOCIAL_ENGINEERING_SCAM"
+        ],
+        "matched_rules": [
+          "R-MEMO"
+        ],
+        "actions": [],
+        "balance_after": 800,
+        "facts": {
+          "f.last_memo": null,
+          "counterparty.is_new": true
+        }
+      },
+      "_why": "Contains-any matches case and canonical normalization. Last memo remains missing."
+    },
+    {
+      "event": {
+        "session_id": "M3-operators",
+        "seq": 4,
+        "type": "TRANSFER",
+        "ts": "2026-12-10T22:04:00+06:00",
+        "received_at": "2026-12-10T22:04:00+06:00",
+        "account_id": "A-1",
+        "customer": {
+          "id": "C-1",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 100,
+          "last_active_days": 1,
+          "avg_monthly_out": 1000,
+          "home_geo": "Dhaka"
+        },
+        "amount": 100,
+        "rail": "NPSB",
+        "device_id": "D-1",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "X-9",
+          "bank": "Example Bank",
+          "name": "Payee",
+          "first_seen": null
+        },
+        "memo": "cash"
+      },
+      "wave": "seq",
+      "status": 200,
+      "body": {
+        "decision": "HOLD",
+        "reason_codes": [
+          "SOCIAL_ENGINEERING_SCAM"
+        ],
+        "matched_rules": [
+          "R-NOT"
+        ],
+        "actions": [],
+        "balance_after": 700,
+        "facts": {
+          "f.last_memo": "élan",
+          "counterparty.is_new": true
+        }
+      },
+      "_why": "not over not_in matches a listed value. facts retains the original prior memo."
+    },
+    {
+      "event": {
+        "session_id": "M3-operators",
+        "seq": 5,
+        "type": "TRANSFER",
+        "ts": "2026-12-10T22:05:00+06:00",
+        "received_at": "2026-12-10T22:05:00+06:00",
+        "account_id": "A-1",
+        "customer": {
+          "id": "C-1",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 100,
+          "last_active_days": 1,
+          "avg_monthly_out": 1000,
+          "home_geo": "Dhaka"
+        },
+        "amount": 100,
+        "rail": "NPSB",
+        "device_id": "D-1",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "X-9",
+          "bank": "Example Bank",
+          "name": "Payee",
+          "first_seen": null
+        },
+        "memo": "other"
+      },
+      "wave": "seq",
+      "status": 200,
+      "body": {
+        "decision": "HOLD",
+        "reason_codes": [
+          "SOCIAL_ENGINEERING_SCAM"
+        ],
+        "matched_rules": [
+          "R-NOT-IN"
+        ],
+        "actions": [],
+        "balance_after": 600,
+        "facts": {
+          "f.last_memo": "cash",
+          "counterparty.is_new": true
+        }
+      },
+      "_why": "Empty in never matches. Empty not_in matches a present rail."
+    },
+    {
+      "event": {
+        "session_id": "M3-operators",
+        "seq": 6,
+        "type": "SESSION_END",
+        "ts": "2026-12-10T22:06:00+06:00",
+        "received_at": "2026-12-10T22:06:00+06:00"
+      },
+      "wave": "seq",
+      "status": 200,
+      "body": {
+        "decision": "ACK",
+        "reason_codes": [
+          "NONE"
+        ],
+        "matched_rules": [],
+        "actions": []
+      },
+      "_why": "End the session."
+    }
+  ]
+}
