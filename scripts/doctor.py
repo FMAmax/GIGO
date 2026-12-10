@@ -65,31 +65,47 @@ def check_pins():
 
 
 def check_env():
-    for k in ("GEMINI_API_KEY", "GEMINI_MODEL"):
-        line(bool(os.environ.get(k)) or None, f"env {k}", "present" if os.environ.get(k) else "missing (needed for live compile)")
+    primary = os.environ.get("NW_PRIMARY", "gemini")
+    line(primary in ("gemini", "groq"), "env NW_PRIMARY", primary)
+    for k in ("GEMINI_API_KEY", "GEMINI_MODEL", "GROQ_API_KEY"):
+        need = (k.startswith("GROQ") and primary == "groq") or (k.startswith("GEMINI") and primary == "gemini")
+        have = bool(os.environ.get(k))
+        line(True if have else (False if need else None), f"env {k}",
+             "present" if have else ("MISSING - primary provider can't run" if need else "missing (fallback disabled)"))
 
 
-def check_gemini():
-    key, model = os.environ.get("GEMINI_API_KEY"), os.environ.get("GEMINI_MODEL")
-    if not key or not model:
-        line(None, "gemini live call", "skipped (no key/model)")
-        return
+def check_providers():
+    """One live call per provider through the APP'S OWN code path (app.rules.compiler.generate)."""
+    sys.path.insert(0, str(ROOT))
     try:
-        from google import genai
-        from google.genai import types
-        client = genai.Client(api_key=key)
-        t = time.time()
-        r = client.models.generate_content(
-            model=model,
-            contents='Return exactly this JSON object: {"fact": "event.amount", "op": "gte", "value": 50000}',
-            config=types.GenerateContentConfig(temperature=0, response_mime_type="application/json"),
-        )
-        ms = int((time.time() - t) * 1000)
-        obj = json.loads(r.text)
-        ok = obj == {"fact": "event.amount", "op": "gte", "value": 50000}
-        line(ok and (ms < 4000 or None), "gemini live call", f"{model} {ms} ms, json={'exact' if ok else r.text[:80]}")
+        import asyncio
+        import httpx
+        from app.rules.compiler import generate
     except Exception as e:  # noqa: BLE001
-        line(False, "gemini live call", f"{type(e).__name__}: {str(e)[:200]}")
+        line(None, "provider live calls", f"skipped: {type(e).__name__}: {e}")
+        return
+    prompt = 'Return exactly this JSON object and nothing else: {"fact": "event.amount", "op": "gte", "value": 50000}'
+    want = {"fact": "event.amount", "op": "gte", "value": 50000}
+    primary = os.environ.get("NW_PRIMARY", "gemini")
+    for provider in ("groq", "gemini"):
+        keys = ("GROQ_API_KEY",) if provider == "groq" else ("GEMINI_API_KEY", "GEMINI_MODEL")
+        role = "primary" if provider == primary else "fallback"
+        if not all(os.environ.get(k) for k in keys):
+            line(False if role == "primary" else None, f"{provider} ({role}) live call", "skipped (no key/model)")
+            continue
+
+        async def call():
+            async with httpx.AsyncClient(timeout=8) as c:
+                return await generate(c, provider, prompt)
+        try:
+            t = time.time()
+            raw = asyncio.run(call())
+            ms = int((time.time() - t) * 1000)
+            ok = json.loads(raw) == want
+            line(ok and (ms < 3600 or None), f"{provider} ({role}) live call",
+                 f"{ms} ms, json={'exact' if ok else raw[:80]}")
+        except Exception as e:  # noqa: BLE001
+            line(False, f"{provider} ({role}) live call", f"{type(e).__name__}: {str(e)[:200]}")
 
 
 def get(url, timeout=90):
@@ -114,7 +130,9 @@ def check_live(url):
         except Exception:  # noqa: BLE001
             head = main = "?"
         line(v.get("commit") == main or None, "deployed commit", f"live {v.get('commit','?')[:7]} / origin/main {main[:7]} / local HEAD {head[:7]}")
-        line(all(v.get("env_present", {}).values()), "live env vars present", json.dumps(v.get("env_present")))
+        envp, prim = v.get("env_present", {}), v.get("primary", "gemini")
+        need = ["GROQ_API_KEY"] if prim == "groq" else ["GEMINI_API_KEY", "GEMINI_MODEL"]
+        line(all(envp.get(k) for k in need), f"live env (primary={prim})", json.dumps(envp))
         degraded = {c: n for c, n in v.get("counts", {}).items() if any(k != "ok" for k in n)}
         line(not degraded or None, "live degradation counters", json.dumps(degraded) if degraded else "none")
     except Exception as e:  # noqa: BLE001
@@ -124,14 +142,14 @@ def check_live(url):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--url", help="deployed base URL, e.g. https://gigo-night-watch.onrender.com")
-    ap.add_argument("--no-gemini", action="store_true")
+    ap.add_argument("--no-gemini", "--no-llm", action="store_true")
     a = ap.parse_args()
     load_dotenv()
     check_python()
     check_pins()
     check_env()
     if not a.no_gemini:
-        check_gemini()
+        check_providers()
     if a.url:
         check_live(a.url)
     print(f"\n{'ALL GREEN' if not failures else f'{failures} FAILURE(S)'}")

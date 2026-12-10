@@ -41,7 +41,7 @@ HTTP 400 on every request in production (hidden by a fallback), and nothing was 
 - **Coordination board:** pinned issue #4 — milestones and blockers, updated by Member 1 (coordinator).
 - **Need something from another member?** Open an issue assigned to them with label `m1`/`m2`/`m3`
   (+ `blocker` if you are stuck) and the milestone it's needed by. Don't wait in chat.
-- **Every merge to `main`** that passes CI → the `verify-ping` workflow opens a `needs-verify` issue
+- **Every merge to `main`** (code, not docs-only) that passes CI → the `verify-ping` workflow opens a `needs-verify` issue
   assigned to Member 3 (ZenoxXYZ). Once repo variable `LIVE_URL` is set it first waits for Render to serve that
   exact commit and attaches the live Night 0 smoke + doctor output. Member 3 closes it `verified`, or labels it
   `failed-verify` and @mentions the owner.
