@@ -8,6 +8,11 @@ The grader streams simulated banking nights (one `session_id` each) to `POST /de
 events back in `seq` order, keep balances/holds/freezes, run the live English rules (compiled by Member 2),
 and return the one exact JSON answer within 8 s. Several nights run at once. Grading is field-by-field.
 
+## Post-mortem rules that hit you (see AGENTS.md)
+- You own `requirements.in`; regenerate the pinned `requirements.txt` with uv, never hand-edit pins.
+- By **19:30** `main` must run end-to-end (validate -> sequencer -> pipeline -> rules), stubs allowed, and be live.
+- Your Definition of Done is Member 3's harness green **against the live URL**.
+
 ## Your first 15 minutes (unblocks everyone)
 1. ✅ Done: repo `FMAmax/GIGO` (private), skeleton, branches, collaborators invited.
 2. Push a skeleton: `app/main.py` with `GET /health -> {"status":"ok"}` and a stub `POST /decide`,

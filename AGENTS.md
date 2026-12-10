@@ -17,6 +17,26 @@ Ask your human: **"Which member are you: 1, 2 or 3?"** if they haven't said. The
 | 3 | ZenoxXYZ | All testing: replay harness, scenario nights, rule corpus, rush test, live checks | `m3-tests` |
 | Deploy | Codex session run by **Member 2** (`team/codex_deploy_prompt.md`) | Render config, smoke script, keep-alive, DEPLOY.md | `deploy` |
 
+## Lessons from our last round (GridWise post-mortem) — non-negotiable
+Last time the product was correct but we deployed 9 minutes before the deadline, the primary LLM returned
+HTTP 400 on every request in production (hidden by a fallback), and nothing was ever tested on the deployed URL.
+1. **Deployed from minute one.** `main` auto-deploys to Render (Member 2's account, `docs/DEPLOY.md`).
+   Whatever is on `main` is live. **Done = green against the LIVE URL**, not localhost:
+   `python scripts/doctor.py --url <live>` and `python scripts/smoke_live.py <live>`.
+2. **The environment is a file.** Python from `.python-version` (3.13); exact pins in `requirements.txt`
+   (generated from `requirements.in`: `uv pip compile requirements.in --python-version 3.13 --universal -o requirements.txt`).
+   Set up only with `./setup.ps1` / `./setup.sh`. Only Member 1 changes dependencies.
+3. **Degradation is loud.** Every retry, fallback, timeout or provider error calls
+   `app.diag.record(component, outcome, detail)` → WARNING log + counters at `GET /version`.
+   A run where the primary never succeeded is a failure, even if every answer was 200.
+4. **Gemini: no `response_schema`** (its `additionalProperties` handling caused last round's 400).
+   Use `response_mime_type="application/json"`, then validate the JSON ourselves.
+5. **Integrate early.** An end-to-end path (validate → sequencer → pipeline → rules) exists on `main` by 19:30,
+   even with stubs, and Member 3's harness runs against the live URL from then on. Unit tests alone don't count.
+6. **Timekeeper = Member 3.** Calls the merges (19:30, 20:15, 21:00), the freeze (21:25) and submission (21:55).
+   After the freeze nothing merges except what the timekeeper allows.
+7. **Free tier sleeps.** UptimeRobot monitor on `/health` every 5 min is mandatory (Starter plan if possible).
+
 ## Hard rules
 - **Only edit files your member owns** (see `CONTRACTS.md`). Need a change elsewhere? Tell your human to
   ask the owner. Never change a contract silently.
@@ -31,8 +51,10 @@ Ask your human: **"Which member are you: 1, 2 or 3?"** if they haven't said. The
 
 ## Run locally
 ```
-python -m venv .venv && .venv\Scripts\activate      # Windows (source .venv/bin/activate elsewhere)
-pip install -r requirements.txt
+./setup.ps1          # Windows (needs uv) - or ./setup.sh; creates .venv from the pins, runs doctor
+.venv\Scripts\activate
 uvicorn app.main:app --port 8000 --workers 1
 pytest
+python scripts/doctor.py --url <live-url>      # after every merge/deploy
+python scripts/smoke_live.py <live-url>
 ```

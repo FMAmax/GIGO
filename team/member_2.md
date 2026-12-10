@@ -16,7 +16,9 @@ now computes the fact/feature values (`app/features.py`); you consume them throu
 Work on branch `m2-rules`. You can start before the repo exists: write the modules locally with the
 layout from CONTRACTS.md and push when Member 1 shares the repo (~18:45).
 
-## You also own deployment + online services (on your accounts)
+## You also own deployment + online services (on your accounts) — DO THIS FIRST
+Full runbook: `docs/DEPLOY.md`. Agent prompt: `team/codex_deploy_prompt.md`. Config is already in the repo.
+
 Repo: `https://github.com/FMAmax/GIGO`. The service is hosted on **your** Render account and uses **your**
 Gemini API key, so your agent can do it directly. Do this FIRST (≈15 min), let your agent/Codex do the
 clicking and config, then get back to the rules:
@@ -81,6 +83,12 @@ Check before anything is stored or parked. Each invalid test event has exactly o
 Unknown extra fields: ignore.
 
 ## 3. Compiler (`compiler.py`) — Gemini, strict JSON, validated, cached
+**Post-mortem rules:** do NOT pass `response_schema` (last round Gemini returned HTTP 400 on every call in
+production because of it). Use `response_mime_type="application/json"` and validate yourself. Call
+`app.diag.record("gemini_primary" | "gemini_fallback" | "compile", "ok" | "error" | "timeout" | "invalid", detail)`
+on every attempt, so a dead provider shows up at `/version` and as a WARNING log. Prove it works on the
+**deployed** service with `scripts/doctor.py --url`, not just on your laptop.
+
 - `pip install google-genai`. Key from env `GEMINI_API_KEY`; model from env `GEMINI_MODEL`
   (try a current Flash model; list available ones with `client.models.list()`).
   ```python

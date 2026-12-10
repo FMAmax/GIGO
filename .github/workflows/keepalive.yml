@@ -1,0 +1,13 @@
+# BACKUP keep-alive only (GitHub cron can be delayed). Primary = UptimeRobot every 5 min.
+# Set repo variable LIVE_URL (Settings > Secrets and variables > Actions > Variables).
+name: keepalive
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    if: ${{ vars.LIVE_URL != '' }}
+    steps:
+      - run: curl -fsS --max-time 60 "${{ vars.LIVE_URL }}/health"

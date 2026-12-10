@@ -10,6 +10,12 @@ compares every field of our JSON answer with the one correct answer: HTTP status
 `reason_codes`, `matched_rules`, `actions`, `balance_after`, and each value inside `facts` (`explanation`
 is not scored). Your job: make it impossible for us to ship a wrong answer we could have caught.
 
+## You are also the TIMEKEEPER (post-mortem action 6)
+You own the clock. Call in the team chat: merge #1 19:30, merge #2 20:15, merge #3 21:00, **freeze 21:25**,
+submit **21:55**. After the freeze nothing merges unless you allow it. From 19:30 run your harness against the
+**live URL** after every merge (`scripts/smoke_live.py` and `scripts/doctor.py --url` already exist) and flag
+any `/version` degradation counter: a 200 produced by a fallback is still a failure.
+
 ## You own
 Everything under `tests/` (branch `m3-tests`): `tests/replay.py`, `tests/nights/*.json`,
 `tests/rules_fixture.json`, `tests/rules_corpus.json`, `tests/test_*.py`, `tests/rush.py`.

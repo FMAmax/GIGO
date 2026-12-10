@@ -1,0 +1,23 @@
+# Render Blueprint — deployed on Member 2's Render account (New > Blueprint > pick this repo).
+# PLAN: "free" sleeps after ~15 min idle -> cold starts can break the 8 s limit. If at all possible use
+# "starter" (always on). If staying on free, the UptimeRobot monitor in docs/DEPLOY.md is MANDATORY.
+services:
+  - type: web
+    name: gigo-night-watch
+    runtime: python
+    plan: free
+    region: singapore
+    branch: main
+    autoDeploy: true            # every merge to main is live within ~2 min; switch OFF at the freeze
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: GEMINI_API_KEY
+        sync: false             # set in the Render dashboard, never in git
+      - key: GEMINI_MODEL
+        sync: false
+      - key: GEMINI_MODEL_FALLBACK
+        sync: false
